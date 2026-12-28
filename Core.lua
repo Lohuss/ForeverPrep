@@ -1058,7 +1058,7 @@ function FP.RefreshAll()
 end
 
 local eventFrame = CreateFrame("Frame")
-for _, ev in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "UNIT_AURA", "UNIT_PET", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "READY_CHECK", "GROUP_ROSTER_UPDATE", "TRADE_SKILL_SHOW", "PLAYER_LOGOUT" }) do
+for _, ev in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "UNIT_AURA", "UNIT_PET", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "READY_CHECK", "GROUP_ROSTER_UPDATE", "TRADE_SKILL_SHOW", "AUCTION_HOUSE_CLOSED", "PLAYER_LOGOUT" }) do
     eventFrame:RegisterEvent(ev)
 end
 
@@ -1093,6 +1093,13 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         if not InCombatLockdown() and FP.ApplyHUDStateDriver then FP.ApplyHUDStateDriver() end
     elseif event == "TRADE_SKILL_SHOW" then
         C_Timer.After(0.5, function() if FP.ScanOpenProfession then FP.ScanOpenProfession() end end)
+    elseif event == "AUCTION_HOUSE_CLOSED" then
+        -- Let Auctionator finish updating its local cache before repricing visible rows.
+        C_Timer.After(0.5, function()
+            if FP.mainFrame and FP.mainFrame:IsShown() and not InCombatLockdown() and FP.RefreshUI then
+                FP.RefreshUI()
+            end
+        end)
     elseif event == "PLAYER_LOGOUT" then
         FP.ScanBags(); FP.WriteHubSnapshot()
     end
@@ -1102,7 +1109,7 @@ C_Timer.NewTicker(3.0, function()
     if not InCombatLockdown() and ForeverPrepCharDB then
         FP.ScanAuras()
         if FP.UpdateHUD then FP.UpdateHUD() end
-        if FP.mainFrame and FP.mainFrame:IsShown() and FP.RefreshUI then FP.RefreshUI() end
+        if FP.mainFrame and FP.mainFrame:IsShown() and FP.RefreshUI then FP.RefreshUI(true) end
     end
 end)
 

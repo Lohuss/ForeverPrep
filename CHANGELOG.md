@@ -1,3 +1,21 @@
+## 2.5.2 - 2026-12-29
+
+- Removed gold entry and custom price caps. Plans now opens an item-based preview with an estimated total, even if prices later change.
+- Added full-catalog Auctionator price lists, a catalog price view, and automatic refresh on auction house close. Shift-click retains the preset scan.
+- Kept missing-only shopping separate from price discovery. Prefer the latest recent Auctionator quote during kit valuation.
+
+## 2.5.1 - 2026-12-29
+
+- Replaced sampled plans with a cost/score frontier that preserves pending stat overlaps and slot locks.
+- Updated elixir duration and bundled ingredient quantities. Added auction age checks, material batching and shared inventory deductions.
+- Added threat and mitigation priorities, stat provider details, stock reset, profession restrictions and explicit missing-price indicators.
+- Added Lua 5.1 and 5.4 regression coverage for UI actions, snapshots, pricing, shopping, conflicts and budgets.
+
+## 2.5.0 — 2026-12-28
+
+- Added Buff Coverage, raid planning, per-spec weights, kit comparison and missing-only Auctionator lists.
+- Added Forever-specific numeric rules and standalone regression checks. See CALCULATIONS.md for validation limits.
+
 # ForeverPrep
 
 ## [v2.4.0](https://github.com/Dustinhennings/ForeverPrep/tree/v2.4.0) (2026-12-20)

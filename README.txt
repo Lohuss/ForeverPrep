@@ -1,5 +1,5 @@
 ========================================
-ForeverPrep v2.4.0 — WoW: Forever Addon
+ForeverPrep v2.5.2 — WoW: Forever Addon
 ========================================
 
 INSTALL / UPGRADE
@@ -8,6 +8,16 @@ INSTALL / UPGRADE
 2. Confirm `ForeverPrep.toc` is directly inside `AddOns\ForeverPrep\`.
 3. Launch or /reload WoW: Forever. Your saved presets & profiles live in
    SavedVariables and are NEVER overwritten by addon updates!
+
+WHAT'S NEW IN v2.5.2
+- Compare kit totals in Plans. Click a combination to preview its exact items.
+- Use Scan all, run Full Catalog in Auctionator Shopping and refresh prices.
+- Shift-click Scan all + mats for the preset-only price check.
+
+WHAT'S NEW IN v2.5.1
+- Open /prep > Buff Coverage to compare the current kit and priced plans.
+- Use Settings to set the raid, off-hand and encounter conditions.
+- See README.md and CALCULATIONS.md for the model and in-game checklist.
 
 WHAT'S NEW IN v2.4.0
 - CUSTOM IN-GAME LOGO & BRANDING:
@@ -46,7 +56,7 @@ SLASH COMMANDS
   /prep preset reset     Revert active preset back to stock defaults
   /prep profile <name>   Load a custom named profile (macro-friendly!)
   /prep profiles         List your custom saved profiles
-  /prep check            Push Price Check AH list (all enabled items + mats)
+  /prep check            Push Price Check AH list (full catalog + mats)
   /prep ah               Sync restock list to Auctionator
   /prep lock             Lock/unlock HUD drag handles
   /prep test             Toggle HUD preview mode

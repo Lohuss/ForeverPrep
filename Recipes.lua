@@ -76,13 +76,13 @@ FP.BUNDLED_RECIPES = {
         { name = "Mountain Silversage", qty = 1 }, { name = "Plaguebloom", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["elixir of the grizzly"] = { yield = 1, mats = {
-        { name = "Mountain Silversage", qty = 1 }, { name = "Gromsblood", qty = 1 }, { name = "Crystal Vial", qty = 1 },
+        { name = "Mountain Silversage", qty = 1 }, { name = "Gromsblood", qty = 2 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["elixir of the owl"] = { yield = 1, mats = {
-        { name = "Dreamfoil", qty = 1 }, { name = "Icecap", qty = 1 }, { name = "Crystal Vial", qty = 1 },
+        { name = "Dreamfoil", qty = 3 }, { name = "Icecap", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["elixir of sages"] = { yield = 1, mats = {
-        { name = "Dreamfoil", qty = 1 }, { name = "Plaguebloom", qty = 1 }, { name = "Crystal Vial", qty = 1 },
+        { name = "Dreamfoil", qty = 3 }, { name = "Plaguebloom", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["elixir of greater agility"] = { yield = 1, mats = {
         { name = "Sungrass", qty = 1 }, { name = "Goldthorn", qty = 1 }, { name = "Crystal Vial", qty = 1 },

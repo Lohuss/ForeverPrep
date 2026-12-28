@@ -75,7 +75,7 @@ function FP.ComputeRowEconomics(row)
     }
 
     if acq == "vendor" then
-        res.verdict = "VENDOR"; res.buyUnit = FP.GetUnitMarketPrice(row.name, e); return res
+        res.verdict = "VENDOR"; res.buyUnit,res.priceSource = FP.GetUnitMarketPrice(row.name, e); return res
     elseif acq == "farm" then
         res.verdict = "FARM"; return res
     elseif acq == "turnin" and e.turnin then
@@ -89,7 +89,7 @@ function FP.ComputeRowEconomics(row)
         return res
     end
 
-    res.buyUnit = FP.GetUnitMarketPrice(row.name, e)
+    res.buyUnit,res.priceSource = FP.GetUnitMarketPrice(row.name, e)
     local recipe, isLive = FP.GetRecipe(row.name)
     res.recipe = recipe; res.liveRecipe = isLive == true
     if recipe and recipe.mats and #recipe.mats > 0 then
@@ -213,27 +213,62 @@ function FP.BuildShoppingPlan(mode)
     return { mode = mode, ahItems = finalAH, vendorStops = vendorList, farmNotes = farmNotes, estTotalCopper = estTotalCopper }
 end
 
-function FP.RunPriceCheckScan()
-    local rows = FP.GetActiveConsumablesDeduplicated()
-    local seen, scanNames = {}, {}
-    local function AddScan(name)
-        if not name or name == "" then return end
-        local lower = string.lower(name)
-        if FP.VENDOR_MATS and FP.VENDOR_MATS[lower] then return end
-        if not seen[lower] then seen[lower] = true; table.insert(scanNames, name) end
+-- Price discovery is independent of the current kit and inventory.
+local function eachMarketEntry(visit)
+    for _,e in ipairs(FP.CATALOG) do visit(e) end
+    for _,e in ipairs((ForeverPrepCharDB and ForeverPrepCharDB.customItems) or {}) do visit(e) end
+end
+
+-- Keep the preset's quantities in the restock view only.
+function FP.CatalogPriceRows()
+    local rows,seen={},{}
+    eachMarketEntry(function(e)
+        if e.kind=="buff" or e.isBuffOnly or not e.name then return end
+        local key=e.name:lower()
+        if seen[key] then return end
+        seen[key]=true
+        rows[#rows+1]={key=e.key,name=e.name,entry=e,have=0,target=0,missing=0}
+    end)
+    table.sort(rows,function(a,b) return a.name<b.name end)
+    return rows
+end
+
+function FP.PriceCheckNames(presetOnly)
+    local names,seen={},{}
+    local function include(name)
+        if not name or name=="" then return end
+        local key=name:lower()
+        if seen[key] or FP.VENDOR_MATS[key] then return end
+        seen[key]=true
+        names[#names+1]=name
     end
-    for _, row in ipairs(rows) do
-        local e, acq = row.entry, row.entry.acquisition or "ah"
-        if acq == "ah" then
-            AddScan(row.name)
-            local recipe = FP.GetRecipe(row.name)
-            if recipe and recipe.mats then for _, m in ipairs(recipe.mats) do AddScan(m.name) end end
-        elseif acq == "turnin" and e.turnin then
-            for _, m in ipairs(e.turnin.mats or {}) do AddScan(m.name) end
+    local function visit(e)
+        if e.kind=="buff" or e.isBuffOnly then return end
+        local method=e.acquisition or "ah"
+        local recipe
+        if method=="ah" then
+            include(e.name)
+            recipe=FP.GetRecipe(e.name)
+        elseif method=="turnin" then
+            recipe=e.turnin
         end
+        for _,mat in ipairs(recipe and recipe.mats or {}) do include(mat.name) end
     end
-    if #scanNames == 0 then FP.Print("|cfffbbf24No AH-eligible consumables enabled to price-check.|r"); return false end
-    local listName = ((ForeverPrepCharDB and ForeverPrepCharDB.listPrefix) or "ForeverPrep") .. " - Price Check"
+    if presetOnly then
+        for _,row in ipairs(FP.GetActiveConsumablesDeduplicated()) do visit(row.entry) end
+    else
+        eachMarketEntry(visit)
+    end
+    table.sort(names)
+    return names
+end
+
+function FP.RunPriceCheckScan(presetOnly)
+    if InCombatLockdown() then return false end
+    FP.showCatalogPrices=not presetOnly
+    local scanNames=FP.PriceCheckNames(presetOnly)
+    if #scanNames == 0 then FP.Print("|cfffbbf24No auction items to scan.|r"); return false end
+    local listName = ((ForeverPrepCharDB and ForeverPrepCharDB.listPrefix) or "ForeverPrep") .. (presetOnly and " - Price Check" or " - Full Catalog")
     if not FP.HasAuctionator() then
         local parts = { listName }
         for _, n in ipairs(scanNames) do table.insert(parts, '"' .. n .. '"') end
@@ -244,7 +279,7 @@ function FP.RunPriceCheckScan()
     for _, n in ipairs(scanNames) do table.insert(searchStrings, BuildAuctionatorSearchString(n, nil)) end
     local ok, err = pcall(Auctionator.API.v1.CreateShoppingList, CALLER_ID, listName, searchStrings)
     if ok then
-        FP.Print(string.format("Created |cffffffff%s|r with |cff6ee7b7%d items + mats|r. Run that list once in Auctionator Shopping, then reopen |cffffffff/prep|r > AH & Craft!", listName, #scanNames))
+        FP.Print(string.format("Created |cffffffff%s|r with |cff6ee7b7%d items + mats|r. Run the list in Auctionator Shopping, then open Buff Coverage and click Refresh.", listName, #scanNames))
         return true
     end
     FP.Print("|cffff6b6bAuctionator API error:|r " .. tostring(err))
@@ -325,4 +360,25 @@ end
 
 function FP.ShowImportStringPopup(mode)
     FP.ShowRawImportPopup(FP.BuildAuctionatorImportString(mode), "Press Ctrl+C, then paste into Auctionator > Shopping > Import")
+end
+
+-- Auctionator v1 reports age in days. Some builds expose only price lookups.
+function FP.QuoteAge(entry)
+    local api=Auctionator and Auctionator.API and Auctionator.API.v1
+    if not api or type(api.GetAuctionAgeByItemID)~="function" then return end
+    local id=FP.ResolveItemID(entry.name,entry)
+    if not id then return end
+    local ok,days=pcall(api.GetAuctionAgeByItemID,CALLER_ID,id)
+    if ok and type(days)=="number" and days>=0 and days<100000 then return days end
+end
+
+function FP.ExportCoverage(items)
+    if InCombatLockdown() or not FP.HasAuctionator() then return FP.Print("Auctionator required outside combat.") end
+    local searches={}
+    for name,qty in pairs(items) do
+        if qty>0 then table.insert(searches,BuildAuctionatorSearchString(name,qty)) end
+    end
+    if #searches==0 then return FP.Print("No missing auction items.") end
+    local ok,err=pcall(Auctionator.API.v1.CreateShoppingList,CALLER_ID,"ForeverPrep Coverage",searches)
+    FP.Print(ok and "Created ForeverPrep Coverage." or tostring(err))
 end

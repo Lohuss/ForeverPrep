@@ -1,6 +1,6 @@
 local addonName, FP = ...
 
-FP.VERSION = "2.4.0"
+FP.VERSION = "2.5.2"
 FP.ICON_64  = "Interface\\AddOns\\ForeverPrep\\Media\\ForeverPrep_64"
 FP.ICON_128 = "Interface\\AddOns\\ForeverPrep\\Media\\ForeverPrep_128"
 
@@ -26,6 +26,7 @@ FP.THEME = {
 }
 
 FP.TABS = {
+    { id = "coverage", label = "Buff Coverage" },
     { id = "slots",  label = "Consumables" },
     { id = "buffs",  label = "Raid Buffs" },
     { id = "combat", label = "Combat & Pet" },

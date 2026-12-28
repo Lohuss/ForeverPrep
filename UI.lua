@@ -624,7 +624,7 @@ local function BuildAHTab(parent)
     local p = CreateFrame("Frame", nil, parent)
     p:SetPoint("TOPLEFT", 14, -186); p:SetPoint("BOTTOMRIGHT", -14, 52)
 
-    local scanBtn = CreateBtn(p, 174, 24, "|cffe2b75bPrice Check AH (All+Mats)|r", function() FP.RunPriceCheckScan() end, "gold")
+    local scanBtn = CreateBtn(p, 174, 24, "|cffe2b75bScan all + mats|r", function() FP.RunPriceCheckScan(IsShiftKeyDown()); FP.RefreshUI() end, "gold")
     scanBtn:SetPoint("TOPLEFT", 0, 0)
     local modeLbl = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); modeLbl:SetPoint("LEFT", scanBtn, "RIGHT", 14, 0); modeLbl:SetText("|cff9aa6b8List Mode:|r")
 
@@ -636,7 +636,11 @@ local function BuildAHTab(parent)
         b._id, b._label = m.id, m.label; b:SetPoint("TOPLEFT", mx, 0)
         table.insert(p.modeBtns, b); mx = mx + w + 5
     end
-    p.estText = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); p.estText:SetPoint("TOPRIGHT", -2, -6)
+    p.scope=CreateBtn(p,190,24,"Preset",function()
+        FP.showCatalogPrices=not FP.showCatalogPrices
+        FP.RefreshUI()
+    end)
+    p.scope:SetPoint("TOPRIGHT",-2,0)
 
     local hdr = CreateFrame("Frame", nil, p, "BackdropTemplate")
     hdr:SetPoint("TOPLEFT", 0, -30); hdr:SetPoint("TOPRIGHT", -24, -30); hdr:SetHeight(22)
@@ -669,9 +673,11 @@ local function BuildAHTab(parent)
                 b.label:SetText("|cffe8dec4" .. b._label .. "|r")
             end
         end
-        local plan = FP.BuildShoppingPlan(curMode)
-        p.estText:SetText("|cff9aa6b8Est. Restock:|r " .. FP.FormatCopper(plan.estTotalCopper))
-        local rows = FP.GetActiveConsumablesDeduplicated()
+        local catalog=FP.showCatalogPrices
+        local plan=catalog and {vendorStops={}} or FP.BuildShoppingPlan(curMode)
+        local rows=catalog and FP.CatalogPriceRows() or FP.GetActiveConsumablesDeduplicated()
+        p.scope.label:SetText(catalog and ("Catalog ("..#rows..") | View preset") or
+            ("Preset "..FP.FormatCopper(plan.estTotalCopper).." | View all"))
         for _, r in ipairs(p.rowPool) do r:Hide() end
 
         for i, rowData in ipairs(rows) do
@@ -695,7 +701,7 @@ local function BuildAHTab(parent)
             ApplyZebraHover(r, i)
             r.icon:SetTexture(FP.GetEntryIcon(rowData.entry))
             r.nameText:SetText("|cffe8dec4" .. eco.name .. "|r")
-            r.needText:SetText((eco.missing > 0 and "|cfff5a623-" or "|cff3ee082") .. tostring(eco.missing) .. "|r")
+            r.needText:SetText(catalog and "-" or ((eco.missing > 0 and "|cfff5a623-" or "|cff3ee082") .. tostring(eco.missing) .. "|r"))
             r.buyText:SetText(FP.FormatCopper(eco.buyUnit)); r.craftText:SetText(FP.FormatCopper(eco.craftUnit))
 
             if eco.verdict == "CRAFT" then r.verdText:SetText("|cff3ee082CRAFT|r" .. (eco.savingsUnit > 0 and (" (" .. FP.FormatCopper(eco.savingsUnit) .. ")") or ""))
@@ -706,7 +712,7 @@ local function BuildAHTab(parent)
             else r.verdText:SetText("|cff64748bRun Price Check|r") end
 
             r.overBtn._key = eco.key
-            if eco.acquisition == "ah" and eco.recipe then
+            if not catalog and eco.acquisition == "ah" and eco.recipe then
                 r.overBtn:Show()
                 local o = eco.override
                 r.overBtn.label:SetText((o == "craft" and "|cff3ee082Craft|r") or (o == "buy" and "|cff93c5fdBuy|r") or "Auto")
@@ -715,12 +721,14 @@ local function BuildAHTab(parent)
         end
         p.scrollChild:SetHeight(math.max(10, #rows * 31 + 6))
 
-        if #plan.vendorStops > 0 then
+        if catalog then
+            p.footer:SetText("Catalog prices only. Shopping uses your preset. Run Full Catalog in Auctionator Shopping, then open Buff Coverage.")
+        elseif #plan.vendorStops > 0 then
             local parts = {}
             for _, v in ipairs(plan.vendorStops) do table.insert(parts, v.qty .. "x " .. v.name) end
             p.footer:SetText("|cffc084fcVendor Stops:|r " .. table.concat(parts, ", ") .. "   |   |cff8d98abOpen Alchemy/Cooking to auto-update live recipes.|r")
         else
-            p.footer:SetText("|cff8d98abTip: Stand at AH -> click Price Check AH -> run list in Auctionator -> return here for Craft-vs-Buy savings.|r")
+            p.footer:SetText("|cff8d98abScan all + mats: full catalog. Shift-click: preset only. Run the list in Auctionator Shopping, then Refresh.|r")
         end
     end
     p:Hide(); return p
@@ -1042,7 +1050,8 @@ local function BuildLayoutTab(parent)
 end
 
 -- MAIN WINDOW
-function FP.RefreshUI()
+function FP.RefreshUI(timerTick)
+    if timerTick==true and activeTab=="coverage" then return end
     if not FP.mainFrame or not FP.mainFrame:IsShown() then return end
 
     local cls = GetClassObj(pendingClass or ForeverPrepCharDB.selectedClass or "PRIEST")
@@ -1321,7 +1330,7 @@ function FP.InitUI()
     -- Navigation Tabs Strip
     local tx = 14
     for _, tab in ipairs(FP.TABS) do
-        local w = math.max(96, #tab.label * 7 + 26)
+        local w = math.max(76, #tab.label * 7 + 12)
         local tb = CreateBtn(f, w, 25, tab.label, function() HideDropdown(); activeTab = tab.id; FP.RefreshUI() end)
         tb._id, tb._label = tab.id, tab.label; tb:SetPoint("TOPLEFT", tx, -154)
         local acc = tb:CreateTexture(nil, "OVERLAY")
@@ -1336,6 +1345,7 @@ function FP.InitUI()
     tabLine:SetPoint("TOPLEFT", 14, -181); tabLine:SetPoint("TOPRIGHT", -14, -181); tabLine:SetHeight(1)
     tabLine:SetColorTexture(T.bdGold[1], T.bdGold[2], T.bdGold[3], 0.55)
 
+    panelMap.coverage = FP.BuildCoverage(f, CreateBtn)
     panelMap.slots  = BuildSlotsTab(f)
     panelMap.buffs  = BuildChecklistTab(f, "buff", "ForeverPrepBuffsScroll")
     panelMap.combat = BuildChecklistTab(f, "combat", "ForeverPrepCombatScroll")
@@ -1353,7 +1363,7 @@ function FP.InitUI()
     ftrLine:SetColorTexture(T.bdGold[1], T.bdGold[2], T.bdGold[3], 0.55)
 
     local syncBtn = CreateBtn(ftrBar, 146, 28, "|cff3ee082Sync Restock to AH|r", function() FP.SyncToAuctionator(ForeverPrepCharDB.ahMode or "smart") end, "emerald"); syncBtn:SetPoint("LEFT", 12, 0)
-    local scanBtn = CreateBtn(ftrBar, 110, 28, "|cffe2b75bPrice Check AH|r", function() FP.RunPriceCheckScan() end, "gold"); scanBtn:SetPoint("LEFT", syncBtn, "RIGHT", 6, 0)
+    local scanBtn = CreateBtn(ftrBar, 110, 28, "|cffe2b75bScan all AH|r", function() FP.RunPriceCheckScan(IsShiftKeyDown()); FP.RefreshUI() end, "gold"); scanBtn:SetPoint("LEFT", syncBtn, "RIGHT", 6, 0)
     local fullBtn = CreateBtn(ftrBar, 96, 28, "Sync Full List", function() FP.SyncToAuctionator("full") end); fullBtn:SetPoint("LEFT", scanBtn, "RIGHT", 6, 0)
     local copyBtn = CreateBtn(ftrBar, 102, 28, "Copy AH String", function() FP.ShowImportStringPopup(ForeverPrepCharDB.ahMode or "smart") end); copyBtn:SetPoint("LEFT", fullBtn, "RIGHT", 6, 0)
 
