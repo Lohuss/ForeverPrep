@@ -1,3 +1,7 @@
+## 2.5.6 - 2026-12-29
+
+- Compare weighted plan scores against Maximum and show manual kit scores and per-target contributions.
+
 ## 2.5.5 - 2026-12-29
 
 - Added reachable cumulative slider tiers and minimum-cost combinations across compatible slots.

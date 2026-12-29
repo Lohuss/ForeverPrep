@@ -1,4 +1,4 @@
-# ForeverPrep 2.5.5
+# ForeverPrep 2.5.6
 
 Extract ForeverPrep into _forever_/Interface/AddOns and open /prep → Buff Coverage outside combat. Keep a backup of SavedVariables before upgrading. Existing profiles remain in place. The planner stores per-character settings in ForeverPrepCharDB.coverage and never applies a suggestion over a preset.
 
@@ -15,7 +15,7 @@ Hover over a stat to compare item names, effects and unit prices. Stronger bonus
 
 ## Raid planning
 
-- **Plans** compares the current build with Economy, Balanced, Maximum and other efficient combinations. Each row shows the estimated total for the raid and its weighted score. Hover to compare the items. Click to preview those exact items and inspect **Items** or **Shopping**. Click **Selected plan** to return to the preset. The preview never changes saved consumables.
+- **Plans** compares the current build with Economy, Balanced, Maximum and other efficient combinations. The Slider kit meets manual targets at minimum price. Hover a slider for its weighted contribution. Percentages compare scores with the highest priced-option score including combat effects. Economy and Balanced seek the cheapest plans reaching 60% and 90% respectively. Each row shows the estimated total for the raid and its weighted score. Hover to compare the items. Click to preview those exact items and inspect **Items** or **Shopping**. Click **Selected plan** to return to the preset. The preview never changes saved consumables.
 - **Scan all** in Buff Coverage or **Scan all + mats** in AH & Craft creates the Full Catalog list. Run it in Auctionator Shopping at the auction house, then click **Refresh** in Buff Coverage. All auctionable catalog items, custom consumables, recipe materials and turn-in materials are included once. Shift-click the AH scan button for the old preset scan. Use the scope button to switch between catalog prices and preset restocking.
 - **Kit** is the estimated total value before inventory. **Missing** estimates the extra spend after inventory. A partial price is marked with a question mark. The **Buy list** button exports only the auction deficits of the displayed kit.
 - **Stats** adds compatible bonuses. Two crit elixirs contribute 2% together. Grilled Squid and a main-hand Elemental Sharpening Stone bring the total to 5%. **Weights** keeps all editable priorities. **Items** shows owned/required, unit price and marginal score. Hover for the item effect, inventory indicator and unit price. **Alternatives** estimates a same-slot swap.

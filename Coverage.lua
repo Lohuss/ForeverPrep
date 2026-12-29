@@ -137,7 +137,9 @@ local function comparisonFrame(parent)
     f.requirements:SetTextColor(0.94,0.93,0.87)
     function f:Display(owner,rows,requirements)
         self:ClearAllPoints()
-        local height=32+#rows*21+(requirements and 23 or 0)
+        local lines=requirements and (requirements:find("\n",1,true) and 2 or 1) or 0
+        self.requirements:SetHeight(18*lines)
+        local height=32+#rows*21+(requirements and 5+18*lines or 0)
         self.requirements:SetShown(requirements~=nil)
         self.requirements:ClearAllPoints()
         self.requirements:SetPoint("BOTTOMLEFT",self,"BOTTOMLEFT",8,5)
@@ -297,6 +299,10 @@ function FP.BuildCoverage(parent,button)
     local goals,notice,undo
     local clearButton,applyButton,undoButton
     local estimate
+    local function targetScore()
+        local points=P.evaluate(estimate.items,w)
+        return string.format("%s: %.1f pts",spec,points)
+    end
     local function updateSummary()
         local issue
         estimate,issue=P.targetKit(rows,goals)
@@ -307,7 +313,7 @@ function FP.BuildCoverage(parent,button)
         local price=estimate.cost==0 and "0g" or priceText(estimate.cost)
         local message="|cffffd26aMinimum: "..price.."|r   One set"
         if not notice and #estimate.items>0 then
-            message=message.."   "..#estimate.items.." item"..(#estimate.items==1 and "" or "s")
+            message=message.."   "..targetScore()
         end
         if estimate.partial then message=message.."   Priced options only" end
         if notice then message=message.."   "..notice end
@@ -318,6 +324,7 @@ function FP.BuildCoverage(parent,button)
         local data=owner.data
         local goal=goals[data.focus] or 0
         data.requirement,data.icons=resourceHint(data,goal)
+        data.requirement=data.requirement..string.format("\n%s: %g pts/unit x %g = %.1f pts",spec,data.gain,goal,data.gain*goal)
         owner.sources:SetText(data.icons)
         if hovered==owner and comparison then
             comparison:Display(owner,FP.CoverageComparison(data.items,data.focus),data.requirement)
@@ -446,8 +453,10 @@ function FP.BuildCoverage(parent,button)
                 end
                 local _,_,cost,_,partial=P.shopping(combo,c,true)
                 local points=P.evaluate(combo,w)
-                local title=string.format("%-15s   Total %s    Score %.1f    %s",
-                    label,totalPrice(cost,partial),points,table.concat(names,", "))
+                local best=front[#front].score
+                local relative=best>0 and string.format(" (%.1f%%)",100*points/best) or ""
+                local title=string.format("%-12s Total %s   Score %.1f%s   %s",
+                    label,totalPrice(cost,partial),points,relative,table.concat(names,", "))
                 add(title,nil,function()
                     preview=label~="Current" and keys or nil
                     c.mode="Current"
@@ -467,6 +476,8 @@ function FP.BuildCoverage(parent,button)
             for _,v in ipairs(front) do
                 if #v.items>0 and not tiers[v] then showPlan("Alternative",v.items) end
             end
+            local manual=P.targetKit(rows,goals)
+            if manual and #manual.items>0 then showPlan("Slider kit",manual.items) end
             if #front==1 and #front[1].items==0 then
                 add("No priced recommendations. Use Scan all, run the list in Auctionator, then Refresh.",
                     "Check item prices, conditions and stat weights.")
@@ -514,7 +525,7 @@ function FP.BuildCoverage(parent,button)
         index=math.max(1,math.min(index,pages))
         local hint=page=="Items" and "Owned / need   Unit price   Marginal score" or
             page=="Stats" and "Icons: required slots. Hover for details." or
-            page=="Plans" and "Click to preview. Estimated prices." or
+            page=="Plans" and "100% = best priced score including combat. Slider kit uses prep only." or
             page=="Shopping" and "After inventory and material deductions" or "Hover for details"
         if not compact and (page=="Plans" or c.mode~="Current") and excluded>0 then
             hint=excluded.." unpriced candidates excluded. "..hint
@@ -663,7 +674,7 @@ function FP.BuildCoverage(parent,button)
     applyButton:SetScript("OnEnter",function(self)
         if not estimate or #estimate.items==0 then return end
         comparison=comparison or comparisonFrame(p)
-        comparison:Display(self,FP.CoverageComparison(estimate.items))
+        comparison:Display(self,FP.CoverageComparison(estimate.items),targetScore())
         hovered=self
     end)
     applyButton:SetScript("OnLeave",hideComparison)

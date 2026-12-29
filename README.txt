@@ -1,5 +1,5 @@
 ========================================
-ForeverPrep v2.5.5 — WoW: Forever Addon
+ForeverPrep v2.5.6 — WoW: Forever Addon
 ========================================
 
 INSTALL / UPGRADE
@@ -8,6 +8,9 @@ INSTALL / UPGRADE
 2. Confirm `ForeverPrep.toc` is directly inside `AddOns\ForeverPrep\`.
 3. Launch or /reload WoW: Forever. Your saved presets & profiles live in
    SavedVariables and are NEVER overwritten by addon updates!
+
+WHAT'S NEW IN v2.5.6
+- Compare weighted plan scores and inspect slider contributions.
 
 WHAT'S NEW IN v2.5.5
 - Stats now adds compatible bonuses and prices combinations.
