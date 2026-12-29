@@ -1,3 +1,8 @@
+## 2.5.4 - 2026-12-29
+
+- Added discrete stat sliders and an immediate minimum price for one buff set, with slot conflicts, missing quote handling, a preview, Apply kit and Undo.
+- Replaced consumable tooltip paragraphs with aligned columns, real bag icons, relative stat and price colors, and unit costs. Removed hourly figures from Buff Coverage.
+
 ## 2.5.3 - 2026-12-29
 
 - Compare the best selected and eligible individual bonuses in two columns. Hide unavailable stats and keep weights in their own tab.

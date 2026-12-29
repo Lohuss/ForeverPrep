@@ -42,6 +42,16 @@ Each slot allows one choice. Shared channels keep the strongest amount. General 
 
 The solver builds a cost/score frontier by slot. A state retains only overlaps and locks that can influence later choices. A cheaper state with an equal or better score can discard a more expensive one with the same future effects. Economy and Balanced target 60% and 90% of maximum priced score. These are score targets. Every price is a result of the selected quantities and local quotes. The frontier is exact for the modeled additive per-row costs, not a simulator of every possible use sequence. Shared hands can change final recipe rounding. Scores and costs for the selected kit are recomputed after choosing a plan.
 
+## Live minimum in Stats
+
+Each slider stores its target by class and specialization. Its positions are the sorted, distinct positive bonuses available from eligible preparation items plus zero. A 1% critical strike tier is available from Grilled Squid (13928). See the [Forever simulator's consumable notes](https://github.com/wowsims/forever/blob/master/docs/consumables.md). Combat potions and inferred secondary bonuses are excluded. Raid buffs, encounter settings, class restrictions and off-hand eligibility determine which providers are available.
+
+Each positive goal requires one item meeting or exceeding its threshold. A single item may meet several goals. The search tries the goal with the fewest compatible candidates first. It reserves occupied slots and locks, and discards more expensive prefixes with equivalent remaining choices. Ties favor fewer items. Score weights do not influence this minimum. A slider value can be individually attainable but incompatible with another target. The interface reports conflicts instead of silently lowering the request.
+
+Prices are in copper for one simultaneous application of all selected effects, before inventory. Compare direct purchase with complete crafting or turn-in batches. Multiple applications of the same oil share a container when charges permit. A partial market compares priced options only. If every legal solution needs a missing quote, no total is shown. With no targets the answer is always zero. Items, Plans and Shopping retain the separate raid calculation with quantities, stock and wipes.
+
+The preview changes only the desired bonuses. Apply kit updates the current catalog slots outside combat, marks the active profile dirty and preserves saved snapshots. Undo is session-local. A target of zero does not forbid an incidental stat.
+
 ## Timing, prices and shopping
 
 - Divide raid time into equal segments between wipes, rounding each segment up to whole durations. Flasks persist. Oil containers default to five applications. Remaining partial charges in bags are not inferred. Combat uses assume evenly spaced attempts, 120 seconds for potions and runes and 300 for sapper charges. An explicit catalog cooldown overrides these defaults. Utility items use saved targets.

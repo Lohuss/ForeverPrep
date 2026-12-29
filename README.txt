@@ -1,5 +1,5 @@
 ========================================
-ForeverPrep v2.5.3 — WoW: Forever Addon
+ForeverPrep v2.5.4 — WoW: Forever Addon
 ========================================
 
 INSTALL / UPGRADE
@@ -8,6 +8,12 @@ INSTALL / UPGRADE
 2. Confirm `ForeverPrep.toc` is directly inside `AddOns\ForeverPrep\`.
 3. Launch or /reload WoW: Forever. Your saved presets & profiles live in
    SavedVariables and are NEVER overwritten by addon updates!
+
+WHAT'S NEW IN v2.5.4
+- Use the mouse wheel or drag the sliders in Buff Coverage > Stats.
+- Minimum shows the cost for one set of buffs. Clear resets the targets.
+- Hover over Apply kit to preview. Click it to update Consumables. Undo restores the previous kit.
+- Compare names, effects and unit prices. The check and cross use actual bag counts.
 
 WHAT'S NEW IN v2.5.3
 - Stats compares the best selected item with the best available single item.

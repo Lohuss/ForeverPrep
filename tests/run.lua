@@ -54,7 +54,7 @@ assert(tank.Armor>w.Armor and db.slotChoices.str=="elix_grizzly")
 print("OK",#rows)
 local controls={}
 local stub=setmetatable({},{__index=function() return function() end end})
-function CreateFrame() return setmetatable({CreateFontString=function() return stub end},{__index=stub}) end
+function CreateFrame() return setmetatable({CreateFontString=function() return stub end,CreateTexture=function() return stub end},{__index=stub}) end
 function InCombatLockdown() return false end
 local function button(_,_,_,name,action) controls[name]=action; return stub end
 local panel=F.BuildCoverage(stub,button)
@@ -209,22 +209,43 @@ end
 print("Full catalog frontier",#plans,"seconds",os.clock()-started)
 
 -- Check actual frame callbacks instead of relying on no-op frame methods.
-local boxes,buttons={},{}
+local boxes,buttons,sliders,frames={},{},{},{}
 local function widget()
-    local obj={handlers={},text="",shown=true}
+    local obj={handlers={},text="",shown=true,fonts={}}
     function obj:SetScript(key,fn) self.handlers[key]=fn end
     function obj:SetText(text) self.text=text end
     function obj:GetText() return self.text end
     function obj:SetShown(show) self.shown=show end
-    function obj:CreateFontString() return widget() end
+    function obj:CreateFontString()
+        local font=widget()
+        self.fonts=self.fonts or {}
+        self.fonts[#self.fonts+1]=font
+        return font
+    end
+    function obj:CreateTexture() return widget() end
+    function obj:GetEffectiveScale() return 1 end
+    function obj:GetCenter() return 250,300 end
+    function obj:GetWidth() return 1440 end
+    function obj:GetHeight() return 900 end
+    function obj:SetTextColor(r,g,b) self.color={r,g,b} end
+    function obj:Show() self.shown=true end
+    function obj:Hide() self.shown=false end
+    function obj:SetMinMaxValues(min,max) self.minimum=min; self.maximum=max end
+    function obj:SetValue(v)
+        self.value=math.min(self.maximum,math.max(self.minimum,v))
+        if self.handlers.OnValueChanged then self.handlers.OnValueChanged(self,self.value) end
+    end
     return setmetatable(obj,{__index=function(_,k) if k~="data" then return stub[k] end end})
 end
 function CreateFrame(kind)
     local f=widget()
+    if kind=="Frame" then frames[#frames+1]=f end
+    if kind=="Slider" then sliders[#sliders+1]=f end
     if kind=="EditBox" then boxes[#boxes+1]=f end
     if kind=="Button" then buttons[#buttons+1]=f end
     return f
 end
+UIParent=widget()
 local live=F.BuildCoverage(stub,button)
 live.Refresh(true)
 controls.Settings()
@@ -258,10 +279,12 @@ assert(buttons[2].data.title:find("Total"))
 assert(buttons[2].data.title:find("Economy"))
 assert(buttons[3].data.title:find("Balanced") and buttons[4].data.title:find("Maximum"))
 assert(buttons[2].data.cost<buttons[3].data.cost and buttons[3].data.cost<buttons[4].data.cost)
-local previewText=buttons[2].data.tip
+local previewItems=buttons[2].data.items
 buttons[2].handlers.OnClick(buttons[2])
 assert(c.mode=="Current" and not c.gold)
-assert(buttons[1].data and previewText:find(buttons[1].data.title:match("^(.-)   "),1,true))
+local selectedNames={}
+for _,item in ipairs(previewItems) do selectedNames[item.name]=true end
+assert(buttons[1].data and selectedNames[buttons[1].data.items[1].name])
 assert(db.slotChoices.str=="elix_grizzly")
 controls.Current()
 controls.Settings()
@@ -457,7 +480,7 @@ end
 assert(seenStats.Crit.amount=="2% / 2%" and seenStats.Crit.state=="Covered")
 assert(seenStats.AP.amount=="0 / 40" and seenStats.Agility.amount=="25 / 25")
 assert(seenStats.Armor.amount=="0 / 500")
-assert(seenStats.Crit.tip:find(by.elix_mongoose.name,1,true))
+assert(seenStats.Crit.focus=="Crit" and #seenStats.Crit.items>=2)
 controls.Weights()
 for i=13,24 do assert(not buttons[offset+i].shown) end
 assert(boxes[offset+1].shown)
@@ -482,3 +505,235 @@ for _,entry in ipairs(F.CATALOG) do
     end
 end
 print("Preparation bonuses checked against catalog notes",checkedEffects)
+
+-- Compare actual unit prices and bag counts, independent of planning overrides.
+local function pricedItem(row,price,have)
+    local result={}
+    for k,v in pairs(row) do result[k]=v end
+    result.have=have or 0
+    result.owned=999
+    result.direct,result.unit,result.qty,result.cost=price,price,1,price
+    result.recipe,result.craft=nil,nil
+    return result
+end
+local small=pricedItem(by.food_squid,20,0)
+local strong=pricedItem(by.elix_grizzly,12345,1)
+local cheap=pricedItem(by.elix_mongoose,120,0)
+local unknown=pricedItem(by.elix_owl,nil,1)
+local ranking=F.CoverageComparison({small,strong,unknown,cheap},"Crit")
+assert(#ranking==4 and ranking[1].name==cheap.name)
+assert(ranking[1].bonus==2 and ranking[1].strength==1 and not ranking[1].inBags)
+assert(ranking[2].inBags and ranking[2].price=="1g 23s 45c" and ranking[2].expense==1)
+assert(ranking[3].price=="?" and not ranking[3].expense)
+assert(ranking[4].bonus==1 and ranking[4].strength==0 and ranking[4].expense==0)
+assert(ranking[1].effect:find("+2% Crit",1,true) and ranking[1].effect:find("+25 Agi",1,true))
+assert(F.CoverageComparison({by.elix_phalanx})[1].effect:find("+500 Armor",1,true))
+local critButton,armorButton
+for i=1,24 do
+    local b=buttons[offset+i]
+    if b.data.focus=="Crit" then critButton=b end
+    if b.data.focus=="Armor" then armorButton=b end
+end
+local oldFrames=#frames
+critButton.handlers.OnEnter(critButton)
+local tip=frames[#frames]
+assert(#frames==oldFrames+1 and tip.shown and tip.fonts[4].text=="Unit price")
+assert(tip.fonts[7].text:find("+2% Crit",1,true) and tip.fonts[6].text~="")
+assert(tip.fonts[7].color[2]>tip.fonts[#seenStats.Crit.items*4+3].color[2])
+critButton.handlers.OnLeave(critButton)
+assert(not tip.shown)
+armorButton.handlers.OnEnter(armorButton)
+assert(#frames==oldFrames+1 and tip.shown and not tip.fonts[13].shown)
+armorButton.handlers.OnLeave(armorButton)
+print("Tooltip table, sorting, bag indicators, gradients and frame reuse OK")
+
+-- Check the discrete tier model and cross-slot optimization.
+assert(table.concat(P.tiers("Crit",reference.Crit),",")=="0,1,2")
+assert(table.concat(P.tiers("Armor",reference.Armor),",")=="0,450,500")
+local function optimize(pool,targets)
+    return P.targetKit(pool,targets,c)
+end
+local function kitCost(pool,targets,price)
+    local plan,errorText=optimize(pool,targets)
+    assert(plan,errorText)
+    assert(plan.cost==price,plan.cost)
+    local result=summarize(pool,plan.items)
+    for stat,target in pairs(targets) do assert(result[stat].current>=target) end
+    return plan
+end
+local lion=pricedItem(by.elix_grizzly,140)
+local power=pricedItem(by.juju_power,50)
+local stone=pricedItem(by.mh_elem_stone,120)
+local options={lion,power,stone,small}
+assert(#kitCost(options,{Strength=25,Crit=2},140).items==1)
+assert(#kitCost(options,{Strength=30,Crit=2},170).items==2)
+assert(kitCost(options,{Crit=1},20).items[1]==small)
+local fourGold=pricedItem(by.elix_grizzly,40000)
+local oneGold=pricedItem(by.elix_mongoose,10000)
+local twoGold=pricedItem(by.elix_arcane,20000)
+fourGold.qty,oneGold.qty,twoGold.qty=8,10,7
+local cheapCombo={fourGold,oneGold,twoGold}
+assert(kitCost(cheapCombo,{Crit=2},10000).items[1]==oneGold)
+assert(#kitCost(cheapCombo,{Crit=2,Spell=20},30000).items==2)
+local hybrid=pricedItem(by.elix_grizzly,24000)
+hybrid.channels.Spell={id="test/Spell",value=20}
+cheapCombo[#cheapCombo+1]=hybrid
+assert(#kitCost(cheapCombo,{Crit=2,Spell=20},24000).items==1)
+assert(kitCost(cheapCombo,{Crit=2},10000).items[1]==oneGold)
+assert(optimize(cheapCombo,{Crit=0,Spell=0}).cost==0)
+assert(not optimize({small,pricedItem(by.food_raptor,99)},{Crit=1,Intellect=20}))
+assert(kitCost(options,{Strength=25},50).items[1]==power)
+assert(optimize(options,{}).cost==0)
+assert(not optimize({small,pricedItem(by.oh_elem_stone,nil)},{Crit=2}))
+assert(not optimize({pricedItem(by.elix_gfire,31),pricedItem(by.elix_holy,24)},{Holy=40,Fire=40}))
+local blocked=pricedItem(by.elix_phalanx,1)
+blocked.block="Unavailable"
+assert(not optimize({blocked},{Armor=500}))
+local tankChoices={pricedItem(by.elix_gdef,20),pricedItem(by.elix_gfort,15),pricedItem(by.elix_phalanx,40)}
+assert(#kitCost(tankChoices,{Armor=450,Health=400},35).items==2)
+assert(#kitCost(tankChoices,{Armor=500,Health=400},40).items==1)
+local noPrices,reason=optimize({unknown},{Crit=2})
+assert(not noPrices and reason:find("Missing prices"))
+assert(kitCost({unknown,cheap},{Crit=2},120).partial)
+assert(not optimize({by.pot_frenzy or lookup.pot_frenzy},{AP=80}))
+print("Discrete tier search, joint bonuses, unavailable items, missing prices and locks OK")
+
+-- Sliders must use integer positions, even on a fractional drag.
+F.MarkProfileDirty=G.MarkProfileDirty
+F.RefreshAll=function() view.Refresh(true) end
+F.GetUnitMarketPrice=function(name) return name==strong.name and 123 or 100000,"auctionator" end
+db.activeProfile="Raid"
+local savedSlots=db.slotChoices
+local function getSlider(stat)
+    for i=1,24 do
+        local b=buttons[offset+i]
+        if b.data and b.data.focus==stat then return b.slider end
+    end
+    error(stat)
+end
+controls.Stats()
+view.Refresh(true)
+controls.Clear()
+assert(view.summary.text:find("Minimum: 0g",1,true))
+local slider=getSlider("Crit")
+assert(slider.minimum==0 and slider.maximum==2 and slider.value==0)
+slider.handlers.OnMouseWheel(slider,1)
+assert(slider.value==1)
+slider:SetValue(1.7)
+assert(slider.value==2)
+slider.handlers.OnMouseWheel(slider,1)
+assert(slider.value==2)
+local strengthSlider=getSlider("Strength")
+local idx
+for i,value in ipairs(strengthSlider.levels) do if value==25 then idx=i-1 end end
+assert(idx)
+strengthSlider:SetValue(idx)
+local goals=c.goals["PALADIN/ret"]
+assert(goals.Strength==25 and goals.Crit==2)
+assert(view.summary.text:find("Minimum: 1s 23c",1,true),view.summary.text)
+assert(db.slotChoices==savedSlots)
+controls["Apply kit"]()
+assert(db.slotChoices~=savedSlots and db.slotChoices.str==strong.key)
+assert(db.profileDirty and db.slotChoices.agi==nil and db.slotChoices.food==nil)
+assert(#select(2,P.collect(c,db))==1)
+controls.Undo()
+assert(db.slotChoices==savedSlots and db.slotChoices.agi==by.elix_mongoose.key)
+controls.Clear()
+assert(getSlider("Crit").value==0 and not next(goals))
+controls["Apply kit"]()
+assert(savedSlots==db.slotChoices)
+getSlider("Holy"):SetValue(1)
+getSlider("Fire"):SetValue(1)
+controls["Apply kit"]()
+assert(savedSlots==db.slotChoices)
+db.selectedSpec="prot"
+view.Refresh(true)
+assert(getSlider("Fire").value==0)
+db.selectedSpec="ret"
+view.Refresh(true)
+assert(getSlider("Fire").value==1)
+controls.Clear()
+print("Mouse wheel, snapping, per-spec goals, application, conflict protection and undo OK")
+
+-- Live quote: one application, with the original build kept until Apply kit.
+local quoteByName={[fourGold.name]=40000,[oneGold.name]=10000,[twoGold.name]=20000}
+F.GetUnitMarketPrice=function(name) return quoteByName[name] or 150000,"auctionator" end
+local function summaryHas(value)
+    assert(view.summary.text:find("Minimum: "..value.."|r",1,true),view.summary.text)
+end
+view.Refresh(true)
+summaryHas("0g")
+getSlider("Crit"):SetValue(2)
+summaryHas("1g")
+getSlider("Spell"):SetValue(1)
+summaryHas("3g")
+assert(db.slotChoices==savedSlots)
+quoteByName[fourGold.name]=5000
+view.Refresh(true)
+summaryHas("2g 50s")
+assert(db.slotChoices==savedSlots)
+controls.Clear()
+summaryHas("0g")
+assert(db.slotChoices==savedSlots)
+local crude=pricedItem(by.elix_grizzly,52000)
+crude.recipe={yield=3}
+crude.craft=12000
+assert(kitCost({crude},{Crit=2},36000))
+crude.direct=20000
+assert(kitCost({crude},{Crit=2},20000))
+local oneProvider=kitCost({strong},{Strength=25,Crit=2},12345)
+assert(#oneProvider.items==1)
+local gameCombat=InCombatLockdown
+InCombatLockdown=function() return true end
+assert(not P.applyTargets(db,oneProvider) and db.slotChoices==savedSlots)
+InCombatLockdown=gameCombat
+print("Live single-application minimum: 0g, 1g, 3g, 2g 50s, 0g. Batch and combat checks OK")
+
+-- Cross-check the minimum against every subset of an independently priced pool.
+local benchmark={fourGold,oneGold,twoGold,hybrid,small,power,stone,pricedItem(by.food_raptor,6000)}
+local feasible={}
+for mask=0,2^#benchmark-1 do
+    local bonus,slots,cost={}, {},0
+    local valid=true
+    for i,r in ipairs(benchmark) do
+        if math.floor(mask/2^(i-1))%2==1 then
+            if slots[r.slot] then valid=false; break end
+            slots[r.slot]=true
+            cost=cost+r.direct
+            for stat,ch in pairs(r.channels) do bonus[stat]=math.max(bonus[stat] or 0,ch.value) end
+        end
+    end
+    if valid then feasible[#feasible+1]={cost=cost,stats=bonus} end
+end
+local goalCount=0
+for _,crit in ipairs({0,1,2}) do
+    for _,strength in ipairs({0,25,30}) do
+        for _,spell in ipairs({0,20}) do
+            for _,int in ipairs({0,20}) do
+                local target={Crit=crit,Strength=strength,Spell=spell,Intellect=int}
+                local best=math.huge
+                for _,v in ipairs(feasible) do
+                    local meets=true
+                    for k,n in pairs(target) do if (v.stats[k] or 0)<n then meets=false end end
+                    if meets then best=math.min(best,v.cost) end
+                end
+                local match=optimize(benchmark,target)
+                assert((match and match.cost or math.huge)==best)
+                goalCount=goalCount+1
+            end
+        end
+    end
+end
+print("Slider combinations match exhaustive single-set pricing",goalCount)
+
+-- Without a market, an unknown price must never appear as a free kit.
+F.GetUnitMarketPrice=function() return nil,"none" end
+db.coverage.history={}
+view.Refresh(true)
+getSlider("Crit"):SetValue(2)
+assert(view.summary.text:find("Missing prices",1,true))
+controls["Apply kit"]()
+assert(db.slotChoices==savedSlots)
+controls.Clear()
+summaryHas("0g")
+print("Unknown-price preview and unchanged preset OK")

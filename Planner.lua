@@ -13,10 +13,12 @@ function P.settings(db)
     if c.mode=="Custom" or c.mode=="Custom Budget" or c.mode=="Selected" then c.mode="Current" end
     if c.mode=="Budget" then c.mode="Economy" end
     if c.sort=="Alphabetical" then c.sort="Stat" end
+    c.goals=c.goals or {}
     c.engineering=c.engineering or 0
     c.stock=c.stock or {}
     c.weights=c.weights or {}
     local spec=(db.selectedClass or "PALADIN").."/"..(db.selectedSpec or "ret")
+    c.goals[spec]=c.goals[spec] or {}
     if not c.weights[spec] then
         local w={Strength=2, AP=1, Crit=20, Agility=1, Spell=0.5, Holy=0.6,
             Hit=24, Expertise=15, Haste=16, Intellect=0.2, MP5=1, Stamina=0.3,
@@ -434,4 +436,158 @@ function P.recommend(front,mode)
         if v.score>=threshold then return v end
     end
     return top
+end
+
+-- Slider positions are indices. Never interpolate between catalog bonuses.
+function P.tiers(stat,info)
+    local values,seen={0},{}
+    for _,r in ipairs(info.options) do
+        local n=r.channels[stat].value
+        if n>0 and not seen[n] then
+            values[#values+1]=n
+            seen[n]=true
+        end
+    end
+    table.sort(values)
+    return values
+end
+
+-- One application of each selected preparation item, before inventory.
+-- Compare whole vendor/AH units with complete recipe or turn-in batches.
+local function applicationPrice(r,uses)
+    local quantity=math.ceil(uses/FP.ApplicationCount(r.entry))
+    local price=r.direct and quantity*r.direct
+    if r.craft and r.recipe and r.craft>0 then
+        local batch=math.max(1,r.recipe.yield or 1)
+        local batches=math.ceil(quantity/batch)
+        price=math.min(price or math.huge,batches*batch*r.craft)
+    end
+    if price and price>0 then return math.ceil(price) end
+end
+
+-- Check structural feasibility separately when price data is incomplete.
+local function solveTargets(goals,targets,options,prices,unpriced)
+    local items,locks,uses={},{},{}
+    local best,bestCost=nil,math.huge
+    local seen={}
+    local function search(cost,allowUnknown)
+        if not allowUnknown and best and (cost>bestCost or (cost==bestCost and #items>=#best)) then return false end
+        local pending,minimum=nil,math.huge
+        local state={}
+        for _,stat in ipairs(goals) do
+            local satisfied=false
+            for _,r in ipairs(items) do
+                if r.channels[stat] and r.channels[stat].value>=targets[stat] then
+                    satisfied=true
+                    break
+                end
+            end
+            if not satisfied then
+                local choices={}
+                state[#state+1]=stat..":"
+                for _,r in ipairs(options[stat]) do
+                    local lock=r.entry.locksSlot
+                    if (allowUnknown or prices[r]) and not locks[r.slot] and not (lock and locks[lock]) then
+                        choices[#choices+1]=r
+                        state[#state+1]=r.key.."="..(uses[r.name] or 0)
+                    end
+                end
+                if #choices==0 then return false end
+                if #choices<minimum then pending,minimum=choices,#choices end
+            end
+        end
+        -- Equivalent remaining choices have identical future costs, including
+        -- applications from the same container. Keep the cheapest prefix.
+        local signature=table.concat(state,",")
+        local old=seen[signature]
+        if old and (old.cost<cost or (old.cost==cost and old.size<=#items)) then return false end
+        seen[signature]={cost=cost,size=#items}
+        if not pending then
+            if allowUnknown then return true end
+            best,bestCost={copyItems(items)},cost
+            return false
+        end
+        for _,r in ipairs(pending) do
+            local lock=r.entry.locksSlot
+            local n=uses[r.name] or 0
+            local extra=0
+            if not allowUnknown then
+                extra=n==0 and prices[r] or applicationPrice(r,n+1)-applicationPrice(r,n)
+            end
+            locks[r.slot]=true
+            if lock then locks[lock]=true end
+            uses[r.name]=n+1
+            items[#items+1]=r
+            local found=search(cost+extra,allowUnknown)
+            items[#items]=nil
+            uses[r.name]=n
+            locks[r.slot]=nil
+            if lock then locks[lock]=nil end
+            if found then return true end
+        end
+        return false
+    end
+    search(0,false)
+    if not best then
+        seen={}
+        if unpriced and search(0,true) then
+            return nil,"Missing prices. Scan all in Auctionator, then Refresh. Kit unchanged."
+        end
+        return nil,"Conflicting targets: "..table.concat(goals,", ")..". Kit unchanged."
+    end
+    return {items=best,cost=bestCost,partial=unpriced}
+end
+
+-- Each target needs one provider. Explore the most constrained target first.
+-- A second effect on a chosen item can cover another target at no extra cost.
+function P.targetKit(rows,targets)
+    local goals,options,prices={},{},{}
+    local unpriced=false
+    for stat,target in pairs(targets) do
+        if target>0 then
+            goals[#goals+1]=stat
+            options[stat]={}
+        end
+    end
+    if #goals==0 then return {items={},cost=0} end
+    table.sort(goals)
+    for _,r in ipairs(rows) do
+        if r.entry.kind=="slot" and not r.block then
+            for _,stat in ipairs(goals) do
+                local ch=r.channels[stat]
+                if ch and ch.value>=targets[stat] then
+                    table.insert(options[stat],r)
+                    prices[r]=applicationPrice(r,1)
+                    if not prices[r] then unpriced=true end
+                end
+            end
+        end
+    end
+    for _,stat in ipairs(goals) do
+        if #options[stat]==0 then return nil,stat.." unavailable. Check conditions or clear targets." end
+        table.sort(options[stat],function(a,b)
+            if prices[a]~=prices[b] then return (prices[a] or math.huge)<(prices[b] or math.huge) end
+            return a.key<b.key
+        end)
+    end
+    return solveTargets(goals,targets,options,prices,unpriced)
+end
+
+-- Preserve saved profiles and combat settings. Only the editable kit changes.
+function P.applyTargets(db,plan)
+    if not plan or #plan.items==0 or InCombatLockdown() then return end
+    local choices={}
+    for _,r in ipairs(plan.items) do
+        if not FP.SLOTS_BY_ID[r.slot] or r.block or r.entry.kind~="slot" then return end
+        choices[r.slot]=r.key
+    end
+    local previous=db.slotChoices
+    for _,slot in ipairs(FP.SLOTS) do
+        local old=previous[slot.id]
+        local entry=old and FP.CATALOG_BY_KEY[old]
+        if not choices[slot.id] and entry and not FP.effects[old] then choices[slot.id]=old end
+    end
+    db.slotChoices=choices
+    FP.MarkProfileDirty()
+    return {previous=previous,applied=choices}
 end
