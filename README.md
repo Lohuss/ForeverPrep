@@ -1,4 +1,4 @@
-# ForeverPrep 2.5.7
+# ForeverPrep 2.5.8
 
 Extract ForeverPrep into _forever_/Interface/AddOns and open /prep → Buff Coverage outside combat. Keep a backup of SavedVariables before upgrading. Existing profiles remain in place. The planner stores per-character settings in ForeverPrepCharDB.coverage and never applies a suggestion over a preset.
 
@@ -8,6 +8,8 @@ Extract ForeverPrep into _forever_/Interface/AddOns and open /prep → Buff Cove
 2. **Minimum** updates immediately using local prices for one application. All targets at zero cost 0g. The estimate ignores bag stock, planned wipes and raid length. A stronger, cheaper effect can satisfy a lower minimum. An item covering two targets is purchased once.
 3. Hover over **Apply kit** to see the winning combination. Click to replace the current preparation choices in **Consumables**. **Undo** restores the previous selection. **Clear** resets the sliders without touching your items. Saved profiles and combat selections stay intact.
 4. Unknown prices are excluded and flagged. If a necessary quote is missing or goals conflict, the addon keeps your current choices. Run **Scan all**, execute the list in Auctionator Shopping, then press **Refresh**.
+
+Lower ranks share a slot with higher ranks. For a 6 MP5 target, Lesser Mageblood competes with stronger alternatives using local prices. Scan the full catalog again to fill missing quotes for newly added ranks.
 
 ### Optimize one pull
 

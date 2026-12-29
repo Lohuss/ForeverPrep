@@ -15,6 +15,10 @@ FP.VENDOR_MATS = {
 
 -- Known WoW Classic / Forever itemIDs for fast Auctionator.API.v1.GetAuctionPriceByItemID lookups
 FP.KNOWN_ITEM_IDS = {
+    ["silverleaf"] = 765, ["peacebloom"] = 2447, ["earthroot"] = 2449,
+    ["mageroyal"] = 785, ["briarthorn"] = 2450, ["bruiseweed"] = 2453,
+    ["wild steelbloom"] = 3355, ["kingsblood"] = 3356, ["liferoot"] = 3357,
+    ["stranglekelp"] = 3820, ["fire oil"] = 6371, ["stonescale oil"] = 13422,
     ["black lotus"] = 13468, ["dreamfoil"] = 13463, ["mountain silversage"] = 13465,
     ["plaguebloom"] = 13466, ["icecap"] = 13467, ["gromsblood"] = 8846,
     ["golden sansam"] = 13464, ["sungrass"] = 8838, ["blindweed"] = 8839,
@@ -39,6 +43,96 @@ FP.KNOWN_ITEM_IDS = {
 -- Bundled Phase 1 WoW: Forever recipes (updated for Dec 11 herb reductions)
 -- Opening your Alchemy/Cooking/Engineering window live-updates ForeverPrepDB.learnedRecipes automatically!
 FP.BUNDLED_RECIPES = {
+    ["elixir of fortitude"] = { yield = 1, mats = {
+        { name = "Goldthorn", qty = 4 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of intellect"] = { yield = 1, mats = {
+        { name = "Khadgar's Whisker", qty = 3 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of spirit"] = { yield = 1, mats = {
+        { name = "Khadgar's Whisker", qty = 3 }, { name = "Kingsblood", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of strength"] = { yield = 1, mats = {
+        { name = "Wild Steelbloom", qty = 3 }, { name = "Goldthorn", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of defense"] = { yield = 1, mats = {
+        { name = "Wild Steelbloom", qty = 1 }, { name = "Goldthorn", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of agility"] = { yield = 1, mats = {
+        { name = "Stranglekelp", qty = 1 }, { name = "Goldthorn", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["troll's blood elixir"] = { yield = 1, mats = {
+        { name = "Liferoot", qty = 1 }, { name = "Bruiseweed", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of lesser fortitude"] = { yield = 1, mats = {
+        { name = "Wild Steelbloom", qty = 1 }, { name = "Goldthorn", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of ogre strength"] = { yield = 1, mats = {
+        { name = "Earthroot", qty = 1 }, { name = "Kingsblood", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of fire power"] = { yield = 1, mats = {
+        { name = "Fire Oil", qty = 2 }, { name = "Kingsblood", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of lesser agility"] = { yield = 1, mats = {
+        { name = "Wild Steelbloom", qty = 1 }, { name = "Swiftthistle", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of lesser defense"] = { yield = 1, mats = {
+        { name = "Wild Steelbloom", qty = 1 }, { name = "Stranglekelp", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of lesser intellect"] = { yield = 1, mats = {
+        { name = "Kingsblood", qty = 3 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of lesser spirit"] = { yield = 1, mats = {
+        { name = "Wild Steelbloom", qty = 2 }, { name = "Mageroyal", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["lesser arcane elixir"] = { yield = 1, mats = {
+        { name = "Kingsblood", qty = 4 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["lesser cleric's elixir"] = { yield = 1, mats = {
+        { name = "Kingsblood", qty = 2 }, { name = "Liferoot", qty = 2 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["lesser mageblood elixir"] = { yield = 1, mats = {
+        { name = "Kingsblood", qty = 3 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["lesser troll's blood elixir"] = { yield = 1, mats = {
+        { name = "Bruiseweed", qty = 2 }, { name = "Briarthorn", qty = 2 }, { name = "Leaded Vial", qty = 1 },
+    }},
+    ["elixir of wisdom"] = { yield = 1, mats = {
+        { name = "Mageroyal", qty = 1 }, { name = "Briarthorn", qty = 2 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["elixir of minor agility"] = { yield = 1, mats = {
+        { name = "Swiftthistle", qty = 1 }, { name = "Silverleaf", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["elixir of minor fortitude"] = { yield = 1, mats = {
+        { name = "Earthroot", qty = 2 }, { name = "Peacebloom", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["minor troll's blood elixir"] = { yield = 1, mats = {
+        { name = "Peacebloom", qty = 1 }, { name = "Earthroot", qty = 2 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["elixir of minor defense"] = { yield = 1, mats = {
+        { name = "Silverleaf", qty = 1 }, { name = "Peacebloom", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["elixir of minor spirit"] = { yield = 1, mats = {
+        { name = "Earthroot", qty = 2 }, { name = "Peacebloom", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["elixir of minor strength"] = { yield = 1, mats = {
+        { name = "Earthroot", qty = 1 }, { name = "Silverleaf", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["minor arcane elixir"] = { yield = 1, mats = {
+        { name = "Peacebloom", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["minor cleric's elixir"] = { yield = 1, mats = {
+        { name = "Mageroyal", qty = 2 }, { name = "Bruiseweed", qty = 1 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["minor mageblood elixir"] = { yield = 1, mats = {
+        { name = "Mageroyal", qty = 2 }, { name = "Empty Vial", qty = 1 },
+    }},
+    ["elixir of greater spirit"] = { yield = 1, mats = {
+        { name = "Arthas' Tears", qty = 3 }, { name = "Purple Lotus", qty = 2 }, { name = "Crystal Vial", qty = 1 },
+    }},
+    ["cleric's elixir"] = { yield = 1, mats = {
+        { name = "Wintersbite", qty = 2 }, { name = "Firebloom", qty = 2 }, { name = "Leaded Vial", qty = 1 },
+    }},
     ["flask of distilled wisdom"] = { yield = 1, mats = {
         { name = "Dreamfoil", qty = 20 }, { name = "Icecap", qty = 6 }, { name = "Black Lotus", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
@@ -52,13 +146,13 @@ FP.BUNDLED_RECIPES = {
         { name = "Icecap", qty = 20 }, { name = "Mountain Silversage", qty = 6 }, { name = "Black Lotus", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["greater cleric's elixir"] = { yield = 1, mats = {
-        { name = "Arthas' Tears", qty = 2 }, { name = "Crystal Vial", qty = 1 },
+        { name = "Arthas' Tears", qty = 3 }, { name = "Purple Lotus", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["greater mageblood elixir"] = { yield = 1, mats = {
-        { name = "Blindweed", qty = 2 }, { name = "Arthas' Tears", qty = 1 }, { name = "Crystal Vial", qty = 1 },
+        { name = "Blindweed", qty = 3 }, { name = "Arthas' Tears", qty = 2 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["mageblood elixir"] = { yield = 1, mats = {
-        { name = "Dreamfoil", qty = 1 }, { name = "Plaguebloom", qty = 1 }, { name = "Crystal Vial", qty = 1 },
+        { name = "Dreamfoil", qty = 1 }, { name = "Plaguebloom", qty = 2 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["greater arcane elixir"] = { yield = 1, mats = {
         { name = "Dreamfoil", qty = 2 }, { name = "Mountain Silversage", qty = 1 }, { name = "Crystal Vial", qty = 1 },
@@ -91,10 +185,10 @@ FP.BUNDLED_RECIPES = {
         { name = "Sungrass", qty = 1 }, { name = "Gromsblood", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["elixir of greater fortitude"] = { yield = 1, mats = {
-        { name = "Wild Steelbloom", qty = 1 }, { name = "Goldthorn", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+        { name = "Sungrass", qty = 4 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["elixir of greater defense"] = { yield = 1, mats = {
-        { name = "Wild Steelbloom", qty = 1 }, { name = "Goldthorn", qty = 1 }, { name = "Leaded Vial", qty = 1 },
+        { name = "Stonescale Oil", qty = 2 }, { name = "Sungrass", qty = 1 }, { name = "Crystal Vial", qty = 1 },
     }},
     ["major mana potion"] = { yield = 1, mats = {
         { name = "Dreamfoil", qty = 2 }, { name = "Icecap", qty = 1 }, { name = "Crystal Vial", qty = 1 },

@@ -1,6 +1,6 @@
 local addonName, FP = ...
 
-FP.VERSION = "2.5.7"
+FP.VERSION = "2.5.8"
 FP.ICON_64  = "Interface\\AddOns\\ForeverPrep\\Media\\ForeverPrep_64"
 FP.ICON_128 = "Interface\\AddOns\\ForeverPrep\\Media\\ForeverPrep_128"
 
@@ -162,6 +162,64 @@ FP.CATALOG = {
       buffs = { "Flask of Natural Swiftness", "Natural Swiftness" }, note = "+30 Sta & +2% Haste (Hyjal/Barrow)", icon = "Interface\\Icons\\INV_Potion_118" },
 
     -- GENERAL SPELL DMG
+    -- Lower ranks share the same slots as their stronger alternatives.
+    { key = "elix_fort", name = "Elixir of Fortitude", kind = "slot", slot = "hp_max", acquisition = "ah", defaultTarget = 5, itemID = 250334,
+      buffs = { "Elixir of Fortitude" }, note = "+200 Health (1h)", icon = "Interface\\Icons\\INV_Potion_43" },
+    { key = "elix_int", name = "Elixir of Intellect", kind = "slot", slot = "int_crit", acquisition = "ah", defaultTarget = 5, coverFor = "ai", tags = { "int" }, itemID = 250354,
+      buffs = { "Elixir of Intellect" }, note = "+10 Intellect (1h)", icon = "Interface\\Icons\\INV_Potion_10" },
+    { key = "elix_spi", name = "Elixir of Spirit", kind = "slot", slot = "spi_crit", acquisition = "ah", defaultTarget = 5, coverFor = "spirit", tags = { "spi" }, itemID = 250346,
+      buffs = { "Elixir of Spirit" }, note = "+10 Spirit (1h)", icon = "Interface\\Icons\\INV_Potion_29" },
+    { key = "elix_str", name = "Elixir of Strength", kind = "slot", slot = "str", acquisition = "ah", defaultTarget = 5, itemID = 250349,
+      buffs = { "Elixir of Strength" }, note = "+10 Strength (1h)", icon = "Interface\\Icons\\INV_Potion_61" },
+    { key = "elix_def", name = "Elixir of Defense", kind = "slot", slot = "armor", acquisition = "ah", defaultTarget = 5, itemID = 8951,
+      buffs = { "Elixir of Defense" }, note = "+250 Armor (60m)", icon = "Interface\\Icons\\INV_Potion_65" },
+    { key = "elix_agi", name = "Elixir of Agility", kind = "slot", slot = "agi", acquisition = "ah", defaultTarget = 5, tags = { "agi" }, itemID = 8949,
+      buffs = { "Elixir of Agility" }, note = "+15 Agility (60m)", icon = "Interface\\Icons\\INV_Potion_94" },
+    { key = "elix_blood", name = "Troll's Blood Elixir", kind = "slot", slot = "hp5", acquisition = "ah", defaultTarget = 5, tags = { "hp5" }, itemID = 3826,
+      buffs = { "Troll's Blood Elixir" }, note = "+12 HP5 (60m)", icon = "Interface\\Icons\\INV_Potion_80" },
+    { key = "elix_lfort", name = "Elixir of Lesser Fortitude", kind = "slot", slot = "hp_max", acquisition = "ah", defaultTarget = 5, itemID = 3825,
+      buffs = { "Elixir of Lesser Fortitude" }, note = "+120 Health (60m)", icon = "Interface\\Icons\\INV_Potion_43" },
+    { key = "elix_ogre", name = "Elixir of Ogre Strength", kind = "slot", slot = "str", acquisition = "ah", defaultTarget = 5, itemID = 3391,
+      buffs = { "Elixir of Ogre Strength" }, note = "+8 Strength (60m)", icon = "Interface\\Icons\\INV_Potion_61" },
+    { key = "elix_fire", name = "Elixir of Fire Power", kind = "slot", slot = "sp_school", acquisition = "ah", defaultTarget = 5, itemID = 6373,
+      buffs = { "Elixir of Fire Power" }, note = "+10 Fire (1h)", icon = "Interface\\Icons\\INV_Potion_60" },
+    { key = "elix_lagi", name = "Elixir of Lesser Agility", kind = "slot", slot = "agi", acquisition = "ah", defaultTarget = 5, tags = { "agi" }, itemID = 3390,
+      buffs = { "Elixir of Lesser Agility" }, note = "+8 Agility (60m)", icon = "Interface\\Icons\\INV_Potion_94" },
+    { key = "elix_ldef", name = "Elixir of Lesser Defense", kind = "slot", slot = "armor", acquisition = "ah", defaultTarget = 5, itemID = 3389,
+      buffs = { "Elixir of Lesser Defense" }, note = "+150 Armor (60m)", icon = "Interface\\Icons\\INV_Potion_65" },
+    { key = "elix_lint", name = "Elixir of Lesser Intellect", kind = "slot", slot = "int_crit", acquisition = "ah", defaultTarget = 5, coverFor = "ai", tags = { "int" }, itemID = 250353,
+      buffs = { "Elixir of Lesser Intellect" }, note = "+6 Intellect (1h)", icon = "Interface\\Icons\\INV_Potion_10" },
+    { key = "elix_lspi", name = "Elixir of Lesser Spirit", kind = "slot", slot = "spi_crit", acquisition = "ah", defaultTarget = 5, coverFor = "spirit", tags = { "spi" }, itemID = 250345,
+      buffs = { "Elixir of Lesser Spirit" }, note = "+6 Spirit (1h)", icon = "Interface\\Icons\\INV_Potion_29" },
+    { key = "elix_larcane", name = "Lesser Arcane Elixir", kind = "slot", slot = "sp_gen", acquisition = "ah", defaultTarget = 5, itemID = 250342,
+      buffs = { "Lesser Arcane Elixir" }, note = "+15 Spell (1h)", icon = "Interface\\Icons\\INV_Potion_30" },
+    { key = "elix_lcleric", name = "Lesser Cleric's Elixir", kind = "slot", slot = "healing", acquisition = "ah", defaultTarget = 5, itemID = 250331,
+      buffs = { "Lesser Cleric's Elixir" }, note = "+20 Healing (1h)", icon = "Interface\\Icons\\INV_Potion_23" },
+    { key = "elix_lmageblood", name = "Lesser Mageblood Elixir", kind = "slot", slot = "mp5", acquisition = "ah", defaultTarget = 5, itemID = 250340,
+      buffs = { "Lesser Mageblood Elixir" }, note = "+6 MP5 (1h)", icon = "Interface\\Icons\\INV_Potion_45" },
+    { key = "elix_lblood", name = "Lesser Troll's Blood Elixir", kind = "slot", slot = "hp5", acquisition = "ah", defaultTarget = 5, tags = { "hp5" }, itemID = 3388,
+      buffs = { "Lesser Troll's Blood Elixir" }, note = "+6 HP5 (60m)", icon = "Interface\\Icons\\INV_Potion_80" },
+    { key = "elix_wisdom", name = "Elixir of Wisdom", kind = "slot", slot = "int_crit", acquisition = "ah", defaultTarget = 5, coverFor = "ai", tags = { "int" }, itemID = 3383,
+      buffs = { "Elixir of Wisdom" }, note = "+3 Intellect (1h)", icon = "Interface\\Icons\\INV_Potion_10" },
+    { key = "elix_magi", name = "Elixir of Minor Agility", kind = "slot", slot = "agi", acquisition = "ah", defaultTarget = 5, tags = { "agi" }, itemID = 2457,
+      buffs = { "Elixir of Minor Agility" }, note = "+4 Agility (60m)", icon = "Interface\\Icons\\INV_Potion_94" },
+    { key = "elix_mfort", name = "Elixir of Minor Fortitude", kind = "slot", slot = "hp_max", acquisition = "ah", defaultTarget = 5, itemID = 2458,
+      buffs = { "Elixir of Minor Fortitude" }, note = "+27 Health (60m)", icon = "Interface\\Icons\\INV_Potion_43" },
+    { key = "elix_mblood", name = "Minor Troll's Blood Elixir", kind = "slot", slot = "hp5", acquisition = "ah", defaultTarget = 5, tags = { "hp5" }, itemID = 3382,
+      buffs = { "Minor Troll's Blood Elixir" }, note = "+2 HP5 (60m)", icon = "Interface\\Icons\\INV_Potion_80" },
+    { key = "elix_mdef", name = "Elixir of Minor Defense", kind = "slot", slot = "armor", acquisition = "ah", defaultTarget = 5, itemID = 5997,
+      buffs = { "Elixir of Minor Defense" }, note = "+50 Armor (60m)", icon = "Interface\\Icons\\INV_Potion_65" },
+    { key = "elix_mspi", name = "Elixir of Minor Spirit", kind = "slot", slot = "spi_crit", acquisition = "ah", defaultTarget = 5, coverFor = "spirit", tags = { "spi" }, itemID = 250344,
+      buffs = { "Elixir of Minor Spirit" }, note = "+3 Spirit (1h)", icon = "Interface\\Icons\\INV_Potion_29" },
+    { key = "elix_mstr", name = "Elixir of Minor Strength", kind = "slot", slot = "str", acquisition = "ah", defaultTarget = 5, itemID = 2454,
+      buffs = { "Elixir of Minor Strength" }, note = "+4 Strength (60m)", icon = "Interface\\Icons\\INV_Potion_61" },
+    { key = "elix_marcane", name = "Minor Arcane Elixir", kind = "slot", slot = "sp_gen", acquisition = "ah", defaultTarget = 5, itemID = 247754,
+      buffs = { "Minor Arcane Elixir" }, note = "+5 Spell (1h)", icon = "Interface\\Icons\\INV_Potion_30" },
+    { key = "elix_mcleric", name = "Minor Cleric's Elixir", kind = "slot", slot = "healing", acquisition = "ah", defaultTarget = 5, itemID = 250330,
+      buffs = { "Minor Cleric's Elixir" }, note = "+10 Healing (1h)", icon = "Interface\\Icons\\INV_Potion_23" },
+    { key = "elix_mmageblood", name = "Minor Mageblood Elixir", kind = "slot", slot = "mp5", acquisition = "ah", defaultTarget = 5, itemID = 250339,
+      buffs = { "Minor Mageblood Elixir" }, note = "+3 MP5 (1h)", icon = "Interface\\Icons\\INV_Potion_45" },
+
     { key = "elix_garcane", name = "Greater Arcane Elixir", kind = "slot", slot = "sp_gen", acquisition = "ah", defaultTarget = 5, itemID = 13454,
       buffs = { "Greater Arcane Elixir" }, note = "+35 Spell Damage (1h)", icon = "Interface\\Icons\\INV_Potion_25" },
     { key = "elix_arcane", name = "Arcane Elixir", kind = "slot", slot = "sp_gen", acquisition = "ah", defaultTarget = 5, itemID = 9155,
@@ -180,14 +238,14 @@ FP.CATALOG = {
       buffs = { "Elixir of Frost Power", "Frost Power" }, note = "+15 Frost Damage (1h)", icon = "Interface\\Icons\\INV_Potion_03" },
 
     -- HEALING POWER
-    { key = "elix_gcleric", name = "Greater Cleric's Elixir", kind = "slot", slot = "healing", acquisition = "ah", defaultTarget = 5,
+    { key = "elix_gcleric", name = "Greater Cleric's Elixir", kind = "slot", slot = "healing", acquisition = "ah", defaultTarget = 5, itemID = 250333,
       buffs = { "Greater Cleric's Elixir", "Cleric's Elixir" }, note = "+40 Healing Power (1h)", icon = "Interface\\Icons\\INV_Potion_23" },
-    { key = "elix_cleric", name = "Cleric's Elixir", kind = "slot", slot = "healing", acquisition = "ah", defaultTarget = 5,
-      buffs = { "Cleric's Elixir" }, note = "+25 Healing Power (budget)", icon = "Interface\\Icons\\INV_Potion_23" },
+    { key = "elix_cleric", name = "Cleric's Elixir", kind = "slot", slot = "healing", acquisition = "ah", defaultTarget = 5, itemID = 250332,
+      buffs = { "Cleric's Elixir" }, note = "+30 Healing Power (1h)", icon = "Interface\\Icons\\INV_Potion_23" },
 
     -- MP5 & HP5
-    { key = "elix_gmageblood", name = "Greater Mageblood Elixir", kind = "slot", slot = "mp5", acquisition = "ah", defaultTarget = 5,
-      buffs = { "Greater Mageblood Elixir", "Mageblood Potion", "Mageblood Elixir", "Mana Regeneration" }, note = "+20 MP5 (1h)", icon = "Interface\\Icons\\INV_Potion_45" },
+    { key = "elix_gmageblood", name = "Greater Mageblood Elixir", kind = "slot", slot = "mp5", acquisition = "ah", defaultTarget = 5, itemID = 250341,
+      buffs = { "Greater Mageblood Elixir" }, note = "+20 MP5 (1h)", icon = "Interface\\Icons\\INV_Potion_45" },
     { key = "elix_mageblood", name = "Mageblood Elixir", kind = "slot", slot = "mp5", acquisition = "ah", defaultTarget = 5, itemID = 20007,
       buffs = { "Mageblood Elixir", "Mageblood Potion", "Mana Regeneration" }, note = "+12 MP5 (budget)", icon = "Interface\\Icons\\INV_Potion_45" },
     { key = "elix_wicked_regen", name = "Elixir of Wicked Regeneration", kind = "slot", slot = "mp5", acquisition = "ah", defaultTarget = 5, tags = { "hp5" },
@@ -239,7 +297,7 @@ FP.CATALOG = {
       buffs = { "Elixir of the Whale" }, note = "+25 Spi (if no Spirit) & +2% Crit (1h)", icon = "Interface\\Icons\\INV_Potion_29" },
     { key = "elix_sages", name = "Elixir of Sages", kind = "slot", slot = "spi_crit", acquisition = "ah", defaultTarget = 5, tags = { "crit2", "spi" },
       buffs = { "Elixir of Sages", "Elixir of the Sages" }, note = "+25 Spi (if no Spirit) & +2% Crit (1h)", icon = "Interface\\Icons\\INV_Potion_29" },
-    { key = "elix_gspi", name = "Elixir of Greater Spirit", kind = "slot", slot = "spi_crit", acquisition = "ah", defaultTarget = 5, coverFor = "spirit", tags = { "spi" },
+    { key = "elix_gspi", name = "Elixir of Greater Spirit", kind = "slot", slot = "spi_crit", acquisition = "ah", defaultTarget = 5, coverFor = "spirit", tags = { "spi" }, itemID = 250347,
       buffs = { "Elixir of Greater Spirit", "Greater Spirit" }, note = "+18 Spirit (Cover when NO Divine Spirit)", icon = "Interface\\Icons\\INV_Potion_29" },
     { key = "scroll_spi", name = "Scroll of Spirit IV", kind = "slot", slot = "spi_crit", acquisition = "ah", defaultTarget = 5, itemID = 10306, coverFor = "spirit", tags = { "spi" },
       buffs = { "Spirit" }, note = "+16 Spirit (Cover when NO Divine Spirit)", icon = "Interface\\Icons\\INV_Scroll_01" },
@@ -247,11 +305,11 @@ FP.CATALOG = {
     -- MAX HP & ARMOR
     { key = "elix_phalanx", name = "Elixir of the Phalanx", kind = "slot", slot = "hp_max", acquisition = "ah", defaultTarget = 5, locksSlot = "armor",
       buffs = { "Elixir of the Phalanx" }, note = "+400 HP & +500 Armor (covers Armor)", icon = "Interface\\Icons\\INV_Potion_66" },
-    { key = "elix_gfort", name = "Elixir of Greater Fortitude", kind = "slot", slot = "hp_max", acquisition = "ah", defaultTarget = 5, itemID = 3825,
+    { key = "elix_gfort", name = "Elixir of Greater Fortitude", kind = "slot", slot = "hp_max", acquisition = "ah", defaultTarget = 5, itemID = 250335,
       buffs = { "Elixir of Greater Fortitude", "Health II", "Greater Fortitude" }, note = "+400 Max Health (stacks w/ Fort)", icon = "Interface\\Icons\\INV_Potion_43" },
     { key = "scroll_sta", name = "Scroll of Stamina IV", kind = "slot", slot = "sta_cover", acquisition = "ah", defaultTarget = 5, itemID = 10307, coverFor = "fort",
       buffs = { "Stamina" }, note = "+16 Sta (Cover when NO Priest Fort)", icon = "Interface\\Icons\\INV_Scroll_07" },
-    { key = "elix_gdef", name = "Elixir of Greater Defense", kind = "slot", slot = "armor", acquisition = "ah", defaultTarget = 5, itemID = 8951,
+    { key = "elix_gdef", name = "Elixir of Greater Defense", kind = "slot", slot = "armor", acquisition = "ah", defaultTarget = 5, itemID = 13445,
       buffs = { "Elixir of Greater Defense", "Greater Armor" }, note = "+450 Armor (1h)", icon = "Interface\\Icons\\INV_Potion_65" },
 
     -- FOOD (Phase 1 Live)

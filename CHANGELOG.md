@@ -1,3 +1,8 @@
+## 2.5.8 - 2026-12-29
+
+- Added 28 lower-rank alternatives and their recipes to the catalog, price scans and kit optimizer. See the [Forever elixir index](https://www.foreverwiki.net/items/elixirs/) for item records.
+- Corrected Greater Defense and Greater Fortitude item IDs, Mageblood tracking and Cleric's Elixir healing.
+
 ## 2.5.7 - 2026-12-29
 
 - Added optional per-pull optimization for elixirs and food using specialization weights, one-use prices and a separate apply action.

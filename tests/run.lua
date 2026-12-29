@@ -541,13 +541,16 @@ assert(tip.fonts[8].color[2]>tip.fonts[#seenStats.Crit.items*4+4].color[2])
 critButton.handlers.OnLeave(critButton)
 assert(not tip.shown)
 armorButton.handlers.OnEnter(armorButton)
-assert(#frames==oldFrames+1 and tip.shown and not tip.fonts[14].shown)
+assert(#frames==oldFrames+1 and tip.shown and tip.fonts[4*#seenStats.Armor.items+4].shown)
 armorButton.handlers.OnLeave(armorButton)
+tip:Display(armorButton,{})
+assert(not tip.fonts[6].shown)
+tip:Hide()
 print("Tooltip table, sorting, bag indicators, gradients and frame reuse OK")
 
 -- Check the discrete tier model and cross-slot optimization.
 assert(table.concat(P.tiers("Crit",reference.Crit),",")=="0,1,2,3,4,5,6,7,8,9")
-assert(table.concat(P.tiers("Armor",reference.Armor),",")=="0,450,500")
+assert(table.concat(P.tiers("Armor",reference.Armor),",")=="0,50,150,250,450,500")
 local function optimize(pool,targets)
     return P.targetKit(pool,targets,c)
 end
@@ -796,16 +799,16 @@ assert(spellOwner and spellOwner.sources.text=="")
 spellOwner.handlers.OnEnter(spellOwner)
 spellSlider:SetValue(tierIndex(spell,209))
 assert(tip.requirements.text:find("Flask + Elixir",1,true),tip.requirements.text)
-assert(tip.requirements.text:find("213: Food",1,true),tip.requirements.text)
+assert(tip.requirements.text:find("211: Food",1,true),tip.requirements.text)
 assert(not spellOwner.data.bonuses.required[209].Food)
 local function badges()
     return select(2,spellOwner.sources.text:gsub("|T",""))
 end
 assert(badges()==2 and not spell.required[209].Weapon)
 spellSlider.handlers.OnMouseWheel(spellSlider,1)
-assert(goals.Spell==213 and spellOwner.goal.text=="213")
+assert(goals.Spell==211 and spellOwner.goal.text=="211")
 assert(tip.requirements.text:find("Flask + Elixir + Food",1,true))
-assert(not spellOwner.data.bonuses.required[213].Weapon)
+assert(not spellOwner.data.bonuses.required[211].Weapon)
 assert(badges()==3)
 spellSlider:SetValue(spellSlider.maximum)
 assert(goals.Spell==237 and badges()==4)
@@ -852,4 +855,23 @@ do
     assert(view.summary.text:find("Elixirs + food",1,true),view.summary.text)
     controls.Clear()
     assert(view.summary.text:find("Minimum: 0g",1,true))
+end
+
+
+-- Lower ranks compete on one-use cost without stacking in the same slot.
+do
+    local minor=pricedItem(by.elix_mmageblood,100)
+    local lesser=pricedItem(by.elix_lmageblood,200)
+    local regular=pricedItem(by.elix_mageblood,800)
+    local pool={minor,lesser,regular}
+    assert(kitCost(pool,{MP5=3},100))
+    assert(kitCost(pool,{MP5=6},200))
+    assert(kitCost(pool,{MP5=9},800))
+    assert(P.pullKit(pool,{MP5=5},200).items[1].key==lesser.key)
+    regular.direct=150
+    assert(kitCost(pool,{MP5=6},150))
+    assert(F.GetRecipe(lesser.name).mats[1].qty==3)
+    assert(by.elix_gdef.entry.itemID~=by.elix_def.entry.itemID)
+    assert(by.elix_gfort.entry.itemID~=by.elix_lfort.entry.itemID)
+    print("Budget ranks, MP5 thresholds, price changes and distinct item IDs OK")
 end
