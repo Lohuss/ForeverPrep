@@ -531,6 +531,30 @@ local function applicationPrice(r,uses)
     if price and price>0 then return math.ceil(price) end
 end
 
+-- Price one pull independently of raid duration, bag stock and wipe count.
+function P.pullKit(rows,weights,cap)
+    local candidates,missing={},0
+    for _,row in ipairs(rows) do
+        local family=P.sourceType(row)
+        if row.entry.kind=="slot" and not row.block and (family=="Food" or family=="Elixir") and next(row.channels) then
+            local cost=applicationPrice(row,1)
+            if cost then
+                local option={}
+                for key,value in pairs(row) do option[key]=value end
+                option.cost,option.qty=cost,1
+                candidates[#candidates+1]=option
+            else
+                missing=missing+1
+            end
+        end
+    end
+    local plans=P.solve(candidates,weights,cap)
+    local best=plans[#plans]
+    best.partial=missing>0
+    best.pull=true
+    return best
+end
+
 -- Check structural feasibility separately when price data is incomplete.
 local function solveTargets(goals,targets,options,prices,unpriced,penalties)
     local items,locks,uses={},{},{}
@@ -656,7 +680,12 @@ function P.applyTargets(db,plan)
     for _,slot in ipairs(FP.SLOTS) do
         local old=previous[slot.id]
         local entry=old and FP.CATALOG_BY_KEY[old]
-        if not choices[slot.id] and entry and not FP.effects[old] then choices[slot.id]=old end
+        local preserve=entry and not FP.effects[old]
+        if plan.pull and entry then
+            local family=P.sourceType({entry=entry,key=old,slot=slot.id})
+            preserve=family~="Food" and family~="Elixir"
+        end
+        if not choices[slot.id] and preserve then choices[slot.id]=old end
     end
     db.slotChoices=choices
     FP.MarkProfileDirty()

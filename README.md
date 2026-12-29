@@ -1,4 +1,4 @@
-# ForeverPrep 2.5.6
+# ForeverPrep 2.5.7
 
 Extract ForeverPrep into _forever_/Interface/AddOns and open /prep → Buff Coverage outside combat. Keep a backup of SavedVariables before upgrading. Existing profiles remain in place. The planner stores per-character settings in ForeverPrepCharDB.coverage and never applies a suggestion over a preset.
 
@@ -8,6 +8,10 @@ Extract ForeverPrep into _forever_/Interface/AddOns and open /prep → Buff Cove
 2. **Minimum** updates immediately using local prices for one application. All targets at zero cost 0g. The estimate ignores bag stock, planned wipes and raid length. A stronger, cheaper effect can satisfy a lower minimum. An item covering two targets is purchased once.
 3. Hover over **Apply kit** to see the winning combination. Click to replace the current preparation choices in **Consumables**. **Undo** restores the previous selection. **Clear** resets the sliders without touching your items. Saved profiles and combat selections stay intact.
 4. Unknown prices are excluded and flagged. If a necessary quote is missing or goals conflict, the addon keeps your current choices. Run **Scan all**, execute the list in Auctionator Shopping, then press **Refresh**.
+
+### Optimize one pull
+
+Set **Pull** (0 to 50 gold, 25 silver per wheel step, default 7 gold) and click **Calculate**. The highest weighted score within the cap wins, with cheaper kits winning ties. Only eligible elixirs and food with known prices count, once per pull regardless of inventory. Hover **Apply elixirs + food** to inspect the result. Applying replaces only those slots and keeps your flask. **Undo** restores the previous kit. Move a stat slider or clear to resume manual planning.
 
 ### Read the comparison table
 

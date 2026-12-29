@@ -831,3 +831,25 @@ do
         end
     end
 end
+
+-- Pull caps price a single use and leave persistent buffs alone.
+do
+    local strength=pricedItem(by.elix_grizzly,50000)
+    strength.qty,strength.cost=10,500000
+    local food=pricedItem(by.food_swiftstrike,20000)
+    local flask=pricedItem(by.flask_supreme,1)
+    local pool={strength,food,flask}
+    local weights={Strength=2,Agility=1,Spell=100}
+    local kit=P.pullKit(pool,weights,70000)
+    assert(kit.cost==70000 and #kit.items==2 and strength.cost==500000)
+    assert(P.pullKit(pool,weights,69999).cost==50000)
+    assert(P.pullKit(pool,{Agility=10},50000).items[1].key==food.key)
+    assert(#P.pullKit(pool,weights,0).items==0)
+    local state={slotChoices={flask="flask_supreme",food="food_squid"}}
+    assert(P.applyTargets(state,P.pullKit(pool,weights,50000)))
+    assert(state.slotChoices.flask=="flask_supreme" and state.slotChoices.str=="elix_grizzly" and not state.slotChoices.food)
+    controls.Calculate()
+    assert(view.summary.text:find("Elixirs + food",1,true),view.summary.text)
+    controls.Clear()
+    assert(view.summary.text:find("Minimum: 0g",1,true))
+end

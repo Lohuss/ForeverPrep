@@ -1,3 +1,7 @@
+## 2.5.7 - 2026-12-29
+
+- Added optional per-pull optimization for elixirs and food using specialization weights, one-use prices and a separate apply action.
+
 ## 2.5.6 - 2026-12-29
 
 - Compare weighted plan scores against Maximum and show manual kit scores and per-target contributions.

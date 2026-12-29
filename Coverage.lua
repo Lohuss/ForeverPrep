@@ -228,17 +228,19 @@ local function createTierSlider(parent,onChange,onHover,onLeave)
         self:SetMinMaxValues(0,last)
         for i,v in ipairs(levels) do
             if target==v then self.position=i-1 end
-            local mark=ticks[i]
-            if not mark then
-                mark=self:CreateTexture(nil,"ARTWORK")
-                mark:SetHeight(7)
-                mark:SetColorTexture(0.69,0.74,0.80,1)
-                ticks[i]=mark
+            if last<=40 then
+                local mark=ticks[i]
+                if not mark then
+                    mark=self:CreateTexture(nil,"ARTWORK")
+                    mark:SetHeight(7)
+                    mark:SetColorTexture(0.69,0.74,0.80,1)
+                    ticks[i]=mark
+                end
+                mark:SetWidth(last>20 and 1 or 2)
+                mark:ClearAllPoints()
+                mark:SetPoint("CENTER",self,"LEFT",5+68*(i-1)/last,0)
+                mark:Show()
             end
-            mark:SetWidth(last>20 and 1 or 2)
-            mark:ClearAllPoints()
-            mark:SetPoint("CENTER",self,"LEFT",5+68*(i-1)/last,0)
-            mark:Show()
         end
         for i=#levels+1,#ticks do ticks[i]:Hide() end
         self:SetValue(self.position)
@@ -298,21 +300,35 @@ function FP.BuildCoverage(parent,button)
     local preview,comparison,hovered
     local goals,notice,undo
     local clearButton,applyButton,undoButton
-    local estimate
+    local estimate,pullSlider,pullLabel,calculate
+    local pullMode=false
+    local caps={}
+    for i=0,200 do caps[i+1]=i*2500 end
+    local function showCap()
+        pullLabel:SetText(string.format("Pull %.2fg",c.pullCap/10000))
+    end
     local function targetScore()
         local points=P.evaluate(estimate.items,w)
         return string.format("%s: %.1f pts",spec,points)
     end
     local function updateSummary()
         local issue
-        estimate,issue=P.targetKit(rows,goals)
+        applyButton:SetText(pullMode and "Apply elixirs + food" or "Apply kit")
+        if pullMode then
+            estimate=P.pullKit(rows,w,c.pullCap)
+        else
+            estimate,issue=P.targetKit(rows,goals)
+        end
         if not estimate then
             p.summary:SetText("|cffffa388"..issue.."|r")
             return
         end
         local price=estimate.cost==0 and "0g" or priceText(estimate.cost)
         local message="|cffffd26aMinimum: "..price.."|r   One set"
-        if not notice and #estimate.items>0 then
+        if pullMode then
+            message="|cffffd26aElixirs + food: "..price.."|r   "..targetScore()
+            if #estimate.items==0 then message=message.."   No gain within cap" end
+        elseif not notice and #estimate.items>0 then
             message=message.."   "..targetScore()
         end
         if estimate.partial then message=message.."   Priced options only" end
@@ -332,6 +348,7 @@ function FP.BuildCoverage(parent,button)
     end
     local function setGoal(data,value)
         if not data or not data.focus or not goals then return end
+        pullMode=false
         goals[data.focus]=value>0 and value or nil
         notice=nil
         updateSummary()
@@ -516,6 +533,14 @@ function FP.BuildCoverage(parent,button)
         p.mode:SetText(preview and "Selected plan" or c.mode)
         p.sort:SetText(c.sort)
         local compact=page=="Stats"
+        pullSlider:SetShown(compact)
+        pullLabel:SetShown(compact)
+        calculate:SetShown(compact)
+        p.counter:SetShown(not compact)
+        if compact then
+            pullSlider:Bind(caps,c.pullCap)
+            showCap()
+        end
         clearButton:SetShown(compact)
         applyButton:SetShown(compact)
         undoButton:SetShown(compact and undo~=nil and undo.applied==ForeverPrepCharDB.slotChoices)
@@ -587,7 +612,8 @@ function FP.BuildCoverage(parent,button)
         local lastSpec=spec
         c,w,spec=P.settings(ForeverPrepCharDB)
         goals=c.goals[spec]
-        if spec~=lastSpec then notice=nil; undo=nil end
+        c.pullCap=c.pullCap or 70000
+        if spec~=lastSpec then notice=nil; undo=nil; pullMode=false end
         rows,chosen=P.collect(c,ForeverPrepCharDB)
         local fingerprint={spec,c.mode,tostring(c.ai),tostring(c.fort),tostring(c.spirit),c.fight}
         for _,r in ipairs(rows) do
@@ -636,7 +662,31 @@ function FP.BuildCoverage(parent,button)
     control(656,-28,78,"Reset bags",function() c.stock={}; p.Refresh(true) end)
     p.summary=label(p,3,-54,736)
     p.counter=label(p,3,-74,730)
+    pullLabel=label(p,3,-74,78)
+    pullLabel:SetTextColor(1,0.82,0.44)
+    local function pullHelp()
+        GameTooltip:SetOwner(pullSlider,"ANCHOR_RIGHT")
+        GameTooltip:AddLine("Maximum per pull: elixirs and food only")
+        GameTooltip:AddLine("Scroll by 25 silver. Calculate maximizes your weighted score using known prices.",1,1,1,true)
+        GameTooltip:AddLine("Apply kit replaces only food and elixirs. Flasks and other slots stay equipped.",1,1,1,true)
+        GameTooltip:Show()
+    end
+    pullSlider=createTierSlider(p,function(_,value)
+        c.pullCap=value
+        showCap()
+        pullMode=false
+        notice=nil
+        updateSummary()
+    end,pullHelp,function() GameTooltip:Hide() end)
+    pullSlider:ClearAllPoints()
+    pullSlider:SetPoint("TOPLEFT",p,"TOPLEFT",81,-72)
+    calculate=control(166,-71,86,"Calculate",function()
+        pullMode=true
+        notice=nil
+        p.Refresh(true)
+    end)
     clearButton=control(258,-71,62,"Clear",function()
+        pullMode=false
         for stat in pairs(goals) do goals[stat]=nil end
         notice=nil
         draw()
@@ -655,7 +705,7 @@ function FP.BuildCoverage(parent,button)
         p.Refresh(true)
         if not estimate then return end
         if #estimate.items==0 then
-            notice="Set a target first. Selection unchanged."
+            notice=pullMode and "Selection unchanged." or "Set a target first. Selection unchanged."
             updateSummary()
             return
         end

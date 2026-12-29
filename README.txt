@@ -1,5 +1,5 @@
 ========================================
-ForeverPrep v2.5.6 — WoW: Forever Addon
+ForeverPrep v2.5.7 — WoW: Forever Addon
 ========================================
 
 INSTALL / UPGRADE
@@ -8,6 +8,9 @@ INSTALL / UPGRADE
 2. Confirm `ForeverPrep.toc` is directly inside `AddOns\ForeverPrep\`.
 3. Launch or /reload WoW: Forever. Your saved presets & profiles live in
    SavedVariables and are NEVER overwritten by addon updates!
+
+WHAT'S NEW IN v2.5.7
+- Set a pull cap and click Calculate to optimize food and elixirs only.
 
 WHAT'S NEW IN v2.5.6
 - Compare weighted plan scores and inspect slider contributions.
