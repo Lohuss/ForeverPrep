@@ -24,6 +24,13 @@ local function label(parent,x,y,width)
     return f
 end
 
+local percentStats={Crit=true,Hit=true,Haste=true,AvoidanceReduction=true}
+local statLabels={AvoidanceReduction="Dodge / parry reduction",Spell="Spell Damage",
+    Weapon="Weapon Damage",Healing="Healing Power"}
+local function statValue(stat,value)
+    return string.format("%g",value)..(percentStats[stat] and "%" or "")
+end
+
 function FP.BuildCoverage(parent,button)
     local p=CreateFrame("Frame",nil,parent)
     p:SetPoint("TOPLEFT",14,-186)
@@ -37,12 +44,7 @@ function FP.BuildCoverage(parent,button)
         if preview then items=P.preview(preview,rows)
         elseif c.mode=="Current" then items=chosen
         else items=P.recommend(front,c.mode).items end
-        local score,stats,why=P.evaluate(items,w)
-        local activeItems={}
-        for _,r in ipairs(rows) do
-            if r.active and not r.entry.weaponSlot then activeItems[#activeItems+1]=r end
-        end
-        local _,activeStats=P.evaluate(activeItems,w)
+        local score,_,why=P.evaluate(items,w)
         local orders,searches,kit,left,unknown,missingPrice=P.shopping(items,c)
         local count,excluded=0,0
         for _,candidate in ipairs(rows) do
@@ -50,9 +52,9 @@ function FP.BuildCoverage(parent,button)
         end
         shopping=searches
         local list={}
-        local function add(title,tip,action,cost,gain)
-            if page=="Stats" and filter~="All" and not title:find(filter,1,true) then return end
-            list[#list+1]={title=title,tip=tip,action=action,cost=cost,gain=gain or 0}
+        local function add(title,tip,action,cost,gain,state,amount)
+            if page=="Stats" and filter~="All" and state~=filter then return end
+            list[#list+1]={title=title,tip=tip,action=action,cost=cost,gain=gain or 0,state=state,amount=amount}
         end
         for _,r in ipairs(items) do
             if why[r.key] then count=count+1 end
@@ -66,59 +68,41 @@ function FP.BuildCoverage(parent,button)
             end
             if not next(list) then add("No missing items","All planned quantities are available.") end
         end
-        local statNames={}
-        for _,r in ipairs(rows) do for stat in pairs(r.channels) do statNames[stat]=true end end
-        for stat in pairs(w) do statNames[stat]=true end
+        local bonuses=P.singleItemBonuses(rows,items,why)
         local covered,total=0,0
-        for stat in pairs(statNames) do
-            local best,names,options=0,{},{}
-            local price,priority=nil,P.weight(w,stat)
-            local active,contributors={},{}
-            local maxima={}
-            for _,r in ipairs(rows) do
-                local ch=r.channels[stat]
-                if ch and r.active then active[#active+1]=r.name end
-                if ch and not r.block and ch.value>0 then
-                    local group=r.slot=="armor" and "armor" or r.entry.kind=="combat" and r.slot or ch.id
-                    local old=maxima[group] or 0
-                    if ch.value>old then
-                        best=best+ch.value-old
-                        maxima[group]=ch.value
-                        names[group]=r.name
-                    end
-                    if r.cost and (not price or r.cost<price) then price=r.cost end
-                    local status=r.active and "Active" or "Inactive"
-                    options[#options+1]=string.format("%s +%.2f    %s    %s/h    Owned %d    %s",
-                        r.name,ch.value,money(r.unit),money(r.cost and r.cost*60/c.minutes),r.owned,status)
-                end
+        for stat,info in pairs(bonuses) do
+            local state="Missing"
+            if info.current>=info.best then state="Covered"
+            elseif info.current>0 then state="Partial" end
+            local priority=P.weight(w,stat)
+            if priority>0 then
+                total=total+1
+                if state=="Covered" then covered=covered+1 end
             end
-            for _,item in ipairs(items) do
-                local ch=item.channels[stat]
-                if ch and ch.value~=0 and not item.block and not (why[item.key] or ""):find("Exclusive") and not (why[item.key] or ""):find("Shared "..stat.." ") then
-                    contributors[#contributors+1]=item.name
+            if page=="Stats" then
+                local title=statLabels[stat] or stat
+                local amount=statValue(stat,info.current).." / "..statValue(stat,info.best)
+                local details={"Selected: "..(#info.selected>0 and table.concat(info.selected,", ") or "None"),
+                    "Best single item: "..table.concat(info.providers,", ")}
+                for _,r in ipairs(info.options) do
+                    local bonus=statValue(stat,r.channels[stat].value)
+                    details[#details+1]=string.format("%s +%s    %s    %s/h    Owned %d    %s",
+                        r.name,bonus,money(r.unit),money(r.cost and r.cost*60/c.minutes),r.owned,
+                        r.active and "Active" or "Inactive")
                 end
+                add(title,table.concat(details,"\n"),nil,info.cost,priority,state,amount)
             end
-            local current=stats[stat] or 0
-            local state="Not applicable"
-            if best>0 then
-                if P.weight(w,stat)>0 then total=total+1 end
-                state="Missing"
-                if current>=best then state="Covered"; if P.weight(w,stat)>0 then covered=covered+1 end
-                elseif current>0 then state="Partial" end
-            end
-            if page=="Stats" or page=="Weights" then
-                local providers={}
-                for _,name in pairs(names) do providers[#providers+1]=name end
-                local title=string.format("%-18s   %.1f / %.1f    %s    %s    Weight %g",stat,current,best,
-                    best>0 and math.floor(current*100/best).."%" or "-",state,w[stat] or 0)
-                local detail="Selected: "..table.concat(contributors,", ")..
-                    "\nDetected bonus: "..(activeStats[stat] or 0).."    Active: "..table.concat(active,", ")
-                if #active>0 then title=title.."   Active" end
-                if stat=="Threat" or stat=="Mitigation" then
-                    detail=stat=="Threat" and "Extra weight for Holy and general spell damage." or "Extra weight for armor, health and stamina."
-                end
-                add(title,detail.."\nBest: "..table.concat(providers,", ").."\n"..table.concat(options,"\n"),
-                    page=="Weights" and function(value) w[stat]=value end or nil,price,priority)
+        end
+        if page=="Weights" then
+            local fields={}
+            for stat in pairs(w) do fields[stat]=true end
+            for _,r in ipairs(rows) do for stat in pairs(r.channels) do fields[stat]=true end end
+            for stat in pairs(fields) do
+                local detail="Enter a weight per stat point or percentage point."
+                if stat=="Threat" then detail="Extra weight for Holy and general spell damage."
+                elseif stat=="Mitigation" then detail="Extra weight for armor, health and stamina." end
+                add(stat.."    Weight "..(w[stat] or 0),detail,function(value) w[stat]=value end,
+                    bonuses[stat] and bonuses[stat].cost,P.weight(w,stat))
             end
         end
         if page=="Items" and #items==0 then
@@ -219,25 +203,44 @@ function FP.BuildCoverage(parent,button)
                 return metric(a)>metric(b)
             end)
         end
-        p.summary:SetText(string.format("%s   %d/%d covered    Kit %s    Missing %s    Score %.1f    Conflicts %d",
-            spec,covered,total,totalPrice(kit,unknown),totalPrice(left,missingPrice),score,count))
+        if page=="Stats" then
+            p.summary:SetText("Best selected bonus / Best available bonus from one item")
+        else
+            p.summary:SetText(string.format("%s   %d/%d covered    Kit %s    Missing %s    Score %.1f    Conflicts %d",
+                spec,covered,total,totalPrice(kit,unknown),totalPrice(left,missingPrice),score,count))
+        end
         p.mode:SetText(preview and "Selected plan" or c.mode)
         p.sort:SetText(c.sort)
-        index=math.max(1,math.min(index,math.max(1,math.ceil(#list/12))))
+        local compact=page=="Stats"
+        local perPage=compact and 24 or 12
+        local pages=math.max(1,math.ceil(#list/perPage))
+        index=math.max(1,math.min(index,pages))
         local hint=page=="Items" and "Owned / need   Unit   Hourly   Marginal score" or
-            page=="Stats" and "Selected / best   Coverage   Status   Weight" or
+            page=="Stats" and "Hover for item names and prices." or
             page=="Plans" and "Click to preview. Estimated prices." or
             page=="Shopping" and "After inventory and material deductions" or "Hover for details"
-        if (page=="Plans" or c.mode~="Current") and excluded>0 then
+        if not compact and (page=="Plans" or c.mode~="Current") and excluded>0 then
             hint=excluded.." unpriced candidates excluded. "..hint
         end
-        p.counter:SetText(page.."   "..index.." / "..math.max(1,math.ceil(#list/12)).."     "..hint)
+        p.counter:SetText(page.."   "..index.." / "..pages.."     "..hint)
         for i,b in ipairs(lines) do
-            local a=list[(index-1)*12+i]
+            local a=i<=perPage and list[(index-1)*perPage+i] or nil
             b.data=a
             b:SetShown(a~=nil)
             if a then
+                if b.compact~=compact then
+                    b.compact=compact
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT",i>12 and 374 or 0,-94-((i-1)%12)*26)
+                    b:SetWidth(compact and 360 or 734)
+                    b.label:SetWidth(compact and 214 or 655)
+                end
                 b.label:SetText(a.title)
+                b.amount:SetShown(compact)
+                b.amount:SetText(a.amount or "")
+                if a.state=="Covered" then b.amount:SetTextColor(0.35,0.90,0.64)
+                elseif a.state=="Partial" then b.amount:SetTextColor(1,0.76,0.25)
+                else b.amount:SetTextColor(0.85,0.85,0.85) end
                 b.label:SetTextColor(1,1,1)
                 if a.title:find("Out of stock") or a.title:find("Missing") then
                     b.label:SetTextColor(1,0.42,0.46)
@@ -319,17 +322,18 @@ function FP.BuildCoverage(parent,button)
         index=1
         draw()
     end)
-    for i=1,12 do
+    for i=1,24 do
         local b=CreateFrame("Button",nil,p)
         lines[i]=b
-        b:SetPoint("TOPLEFT",0,-94-(i-1)*26)
         b:SetSize(734,25)
         b.label=label(b,5,-3,655)
+        b.amount=label(b,218,-3,134)
+        b.amount:SetJustifyH("RIGHT")
         b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
         b:SetScript("OnEnter",function(self)
             if not self.data then return end
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-            GameTooltip:AddLine(self.data.title,1,0.82,0,true)
+            GameTooltip:AddLine(self.data.title.."   "..(self.data.amount or ""),1,0.82,0,true)
             GameTooltip:AddLine(self.data.tip or self.data.title,1,1,1,true)
             GameTooltip:Show()
         end)

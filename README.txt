@@ -1,5 +1,5 @@
 ========================================
-ForeverPrep v2.5.2 — WoW: Forever Addon
+ForeverPrep v2.5.3 — WoW: Forever Addon
 ========================================
 
 INSTALL / UPGRADE
@@ -8,6 +8,10 @@ INSTALL / UPGRADE
 2. Confirm `ForeverPrep.toc` is directly inside `AddOns\ForeverPrep\`.
 3. Launch or /reload WoW: Forever. Your saved presets & profiles live in
    SavedVariables and are NEVER overwritten by addon updates!
+
+WHAT'S NEW IN v2.5.3
+- Stats compares the best selected item with the best available single item.
+- Hover over a stat to see sources. Unsupported stats stay in Weights only.
 
 WHAT'S NEW IN v2.5.2
 - Compare kit totals in Plans. Click a combination to preview its exact items.

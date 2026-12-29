@@ -82,6 +82,36 @@ function P.evaluate(items,w)
     return score,totals,why
 end
 
+-- Compare a single preparation item on each side. The kit score still uses
+-- all compatible channels, including independent sources and timed effects.
+function P.singleItemBonuses(rows,items,why)
+    local bonuses={}
+    local function record(row,selected)
+        if row.block or row.entry.kind~="slot" then return end
+        if selected and (why[row.key] or ""):find("Exclusive",1,true) then return end
+        for stat,ch in pairs(row.channels) do
+            if ch.value>0 then
+                local info=bonuses[stat] or {best=0,current=0,providers={},selected={},options={}}
+                bonuses[stat]=info
+                local field=selected and "current" or "best"
+                local names=selected and "selected" or "providers"
+                if ch.value>info[field] then
+                    info[field]=ch.value
+                    info[names]={}
+                end
+                if ch.value==info[field] then info[names][#info[names]+1]=row.name end
+                if not selected then
+                    info.options[#info.options+1]=row
+                    if row.cost and (not info.cost or row.cost<info.cost) then info.cost=row.cost end
+                end
+            end
+        end
+    end
+    for _,r in ipairs(rows) do record(r,false) end
+    for _,r in ipairs(items) do record(r,true) end
+    return bonuses
+end
+
 -- Only effects that a later slot can replace belong in the state key.
 -- Within a key, a cheaper state with at least the same score dominates.
 local function prune(list)

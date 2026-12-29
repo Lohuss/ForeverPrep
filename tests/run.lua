@@ -399,3 +399,86 @@ latest=9000
 assert(sample()==9000)
 assert(not c.gold)
 print("Latest scan wins over local price history OK")
+
+-- Freeze the per-item reference independently of the optimizer and UI.
+local maxima={
+    AP=40,Agility=25,Armor=500,AvoidanceReduction=2,Crit=2,Fire=40,Frost=15,
+    HP5=20,Haste=2,Healing=44,Health=1200,Hit=2,Holy=40,Intellect=30,
+    MP5=20,Mana=2000,Nature=40,Resistance=25,Shadow=40,Spell=150,Spirit=25,
+    Stamina=30,Strength=30,Weapon=8,
+}
+local function summarize(candidates,items)
+    local _,_,why=P.evaluate(items,w)
+    return P.singleItemBonuses(candidates,items,why)
+end
+local selected={by.elix_grizzly,by.elix_mongoose,by.food_squid,by.mh_elem_stone}
+local reference=summarize(full,selected)
+local expectedCount=0
+for stat,amount in pairs(maxima) do
+    expectedCount=expectedCount+1
+    assert(reference[stat] and reference[stat].best==amount,stat)
+    local verified=false
+    for _,r in ipairs(reference[stat].options) do
+        if F.effects[r.key][stat]==amount then verified=true end
+    end
+    assert(verified,stat)
+end
+for stat in pairs(reference) do assert(maxima[stat],stat) end
+assert(reference.Crit.current==2 and reference.Crit.best==2)
+assert(reference.Agility.current==25 and reference.Strength.current==25)
+assert(reference.AP.current==0 and reference.Expertise==nil)
+assert(select(2,P.evaluate(selected,w)).Crit==5)
+local raid=summarize(all,{lookup.pot_stoneshield,lookup.elix_phalanx,lookup.pot_frenzy})
+assert(raid.Armor.current==500 and raid.Armor.best==500)
+assert(raid.AP.current==0 and raid.AP.best==40)
+local limited=summarize(rows,{by.food_squid})
+assert(limited.Crit.current==1 and limited.Crit.best==2)
+assert(limited.Stamina.best==25 and not limited.Haste and not limited.Hit)
+assert(summarize(rows,{by.elix_gdef}).Armor.current==450)
+
+-- Test all 24 displayed cells and the return to a single-column editable tab.
+db.slotChoices={str="elix_grizzly",agi="elix_mongoose",food="food_squid",mh_temp="mh_elem_stone"}
+F.IsCombatEnabled=function() return false end
+db.coverage.mode="Current"
+db.coverage.sort="Stat"
+db.coverage.zone=1
+local view=F.BuildCoverage(stub,button)
+view.Refresh(true)
+local offset=#buttons-24
+local seenStats={}
+for i=1,24 do
+    local b=buttons[offset+i]
+    assert(b.shown and b.data and b.data.amount,i)
+    assert(not b.data.title:find("Weight") and not b.data.title:find("Expertise"))
+    assert(not b.data.amount:match("/ 0%%?$"))
+    assert(not boxes[offset+i].shown)
+    seenStats[b.data.title]=b.data
+end
+assert(seenStats.Crit.amount=="2% / 2%" and seenStats.Crit.state=="Covered")
+assert(seenStats.AP.amount=="0 / 40" and seenStats.Agility.amount=="25 / 25")
+assert(seenStats.Armor.amount=="0 / 500")
+assert(seenStats.Crit.tip:find(by.elix_mongoose.name,1,true))
+controls.Weights()
+for i=13,24 do assert(not buttons[offset+i].shown) end
+assert(boxes[offset+1].shown)
+controls.Stats()
+assert(buttons[offset+24].shown and not boxes[offset+1].shown)
+print("Single-item maxima, 24 visible stats, hidden empty stats and unchanged kit totals OK")
+
+-- Match every numeric preparation effect to an amount in its catalog tooltip.
+local checkedEffects=0
+for _,entry in ipairs(F.CATALOG) do
+    if entry.kind=="slot" and F.effects[entry.key] then
+        local note=(entry.note or ""):gsub(",","")
+        for stat,value in pairs(F.effects[entry.key]) do
+            local expected=stat=="AvoidanceReduction" and -value or value
+            local found=false
+            for number in note:gmatch("[+-]?%d+") do
+                if tonumber(number)==expected then found=true; break end
+            end
+            assert(found,entry.name.." / "..stat)
+            checkedEffects=checkedEffects+1
+        end
+    end
+end
+print("Preparation bonuses checked against catalog notes",checkedEffects)

@@ -13,7 +13,28 @@ The shipped ForeverPrep 2.4.0 Data.lua, Core.lua slot warnings and Recipes.lua a
 
 ## Scoring and coverage
 
-Current reads character choices and enabled combat items. Locked slots are ignored. A chosen buff can contribute while absent from bags. Coverage is selected bonus divided by the best contextual bonus per stat. The summary counts full coverage of positive-weight stats. Individual maxima can require different items. Detected auras are reported separately. An enchant on a hand does not identify its type. Raid composition is assumed, not inferred from the current target.
+Current reads character choices and enabled combat items. Locked slots are ignored. The Stats panel takes the highest positive bonus from a selected preparation item and compares it with the highest positive bonus from one eligible catalog item. It considers elixirs, flasks, food, drinks, quest buffs and weapon treatments. Context restrictions and raid coverage apply before comparison. Prices, stock, priorities and the current preset do not limit the reference. An available but unselected bonus shows zero on the left. Rows without a positive source are hidden.
+
+For example, Grizzly, Mongoose, Grilled Squid and a main-hand Elemental Sharpening Stone display 2% / 2% Crit. The optimizer still evaluates all compatible sources. Timed combat potions only affect the kit model. A selected item can contribute even when absent from bags. The single-item reference is not a character cap. Different maxima can require conflicting items. Raid composition is assumed and enchant detection cannot identify an exact weapon treatment.
+
+### Single-item reference for the bundled catalog
+
+These values were cross-checked against the numerical effects and item notes in the addon. Class, zone and raid conditions can reduce the available set. The natural flasks use the catalog's zone-specific values.
+
+| Stat | Best | Stat | Best |
+| --- | ---: | --- | ---: |
+| AP | 40 | Agility | 25 |
+| Armor | 500 | Dodge / parry reduction | 2% |
+| Crit | 2% | Fire | 40 |
+| Frost | 15 | HP5 | 20 |
+| Haste | 2% | Healing Power | 44 |
+| Health | 1200 | Hit | 2% |
+| Holy | 40 | Intellect | 30 |
+| MP5 | 20 | Mana | 2000 |
+| Nature | 40 | Resistance | 25 |
+| Shadow | 40 | Spell Damage | 150 |
+| Spirit | 25 | Stamina | 30 |
+| Strength | 30 | Weapon Damage | 8 |
 
 A point is a user-defined preference, not simulated DPS. Retribution emphasizes physical offense and Holy damage. Protection emphasizes armor, stamina and spell damage. Threat adds its weight to Holy and half to Spell. Mitigation adds 0.05 times its weight to Armor and Health and 0.5 times to Stamina. These are editable heuristics. Spell and healing templates are starting points for other specs. For WoWSims, enter comparable EP values by hand, after checking the level, rating conversions and units. There is no verified cross-version import format.
 

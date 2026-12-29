@@ -1,6 +1,6 @@
 local addonName, FP = ...
 
-FP.VERSION = "2.5.2"
+FP.VERSION = "2.5.3"
 FP.ICON_64  = "Interface\\AddOns\\ForeverPrep\\Media\\ForeverPrep_64"
 FP.ICON_128 = "Interface\\AddOns\\ForeverPrep\\Media\\ForeverPrep_128"
 

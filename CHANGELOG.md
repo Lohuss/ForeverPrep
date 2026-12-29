@@ -1,3 +1,8 @@
+## 2.5.3 - 2026-12-29
+
+- Compare the best selected and eligible individual bonuses in two columns. Hide unavailable stats and keep weights in their own tab.
+- Show tied sources in tooltips. Kit totals, stacking, optimization and purchase lists still use the full combination.
+
 ## 2.5.2 - 2026-12-29
 
 - Removed gold entry and custom price caps. Plans now opens an item-based preview with an estimated total, even if prices later change.
