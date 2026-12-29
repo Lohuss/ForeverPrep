@@ -13,28 +13,26 @@ The shipped ForeverPrep 2.4.0 Data.lua, Core.lua slot warnings and Recipes.lua a
 
 ## Scoring and coverage
 
-Current reads character choices and enabled combat items. Locked slots are ignored. The Stats panel takes the highest positive bonus from a selected preparation item and compares it with the highest positive bonus from one eligible catalog item. It considers elixirs, flasks, food, drinks, quest buffs and weapon treatments. Context restrictions and raid coverage apply before comparison. Prices, stock, priorities and the current preset do not limit the reference. An available but unselected bonus shows zero on the left. Rows without a positive source are hidden.
+Stats compares selected preparation totals with compatible maxima under current raid, zone and weapon settings. Each tick is a distinct achievable sum after slot locks and shared channels. Timed combat items are excluded. Individual maxima may conflict across stats.
 
-For example, Grizzly, Mongoose, Grilled Squid and a main-hand Elemental Sharpening Stone display 2% / 2% Crit. The optimizer still evaluates all compatible sources. Timed combat potions only affect the kit model. A selected item can contribute even when absent from bags. The single-item reference is not a character cap. Different maxima can require conflicting items. Raid composition is assumed and enchant detection cannot identify an exact weapon treatment.
+Indicators show the minimum count of each source type across all combinations meeting or exceeding that stat target, independent of price. At +209 Spell Damage, a flask (+150) and elixir (+35) need either oil (+24) or food (+28). At +213 food becomes mandatory. At +237 all four are required.
 
-### Single-item reference for the bundled catalog
-
-These values were cross-checked against the numerical effects and item notes in the addon. Class, zone and raid conditions can reduce the available set. The natural flasks use the catalog's zone-specific values.
+### Compatible maxima with all catalog options enabled
 
 | Stat | Best | Stat | Best |
 | --- | ---: | --- | ---: |
-| AP | 40 | Agility | 25 |
+| AP | 80 | Agility | 70 |
 | Armor | 500 | Dodge / parry reduction | 2% |
-| Crit | 2% | Fire | 40 |
+| Crit | 9% | Fire | 40 |
 | Frost | 15 | HP5 | 20 |
-| Haste | 2% | Healing Power | 44 |
-| Health | 1200 | Hit | 2% |
-| Holy | 40 | Intellect | 30 |
-| MP5 | 20 | Mana | 2000 |
+| Haste | 2% | Healing Power | 108 |
+| Health | 1600 | Hit | 2% |
+| Holy | 40 | Intellect | 75 |
+| MP5 | 30 | Mana | 2000 |
 | Nature | 40 | Resistance | 25 |
-| Shadow | 40 | Spell Damage | 150 |
-| Spirit | 25 | Stamina | 30 |
-| Strength | 30 | Weapon Damage | 8 |
+| Shadow | 40 | Spell Damage | 237 |
+| Spirit | 95 | Stamina | 124 |
+| Strength | 75 | Weapon Damage | 16 |
 
 A point is a user-defined preference, not simulated DPS. Retribution emphasizes physical offense and Holy damage. Protection emphasizes armor, stamina and spell damage. Threat adds its weight to Holy and half to Spell. Mitigation adds 0.05 times its weight to Armor and Health and 0.5 times to Stamina. These are editable heuristics. Spell and healing templates are starting points for other specs. For WoWSims, enter comparable EP values by hand, after checking the level, rating conversions and units. There is no verified cross-version import format.
 
@@ -46,7 +44,7 @@ The solver builds a cost/score frontier by slot. A state retains only overlaps a
 
 Each slider stores its target by class and specialization. Its positions are the sorted, distinct positive bonuses available from eligible preparation items plus zero. A 1% critical strike tier is available from Grilled Squid (13928). See the [Forever simulator's consumable notes](https://github.com/wowsims/forever/blob/master/docs/consumables.md). Combat potions and inferred secondary bonuses are excluded. Raid buffs, encounter settings, class restrictions and off-hand eligibility determine which providers are available.
 
-Each positive goal requires one item meeting or exceeding its threshold. A single item may meet several goals. The search tries the goal with the fewest compatible candidates first. It reserves occupied slots and locks, and discards more expensive prefixes with equivalent remaining choices. Ties favor fewer items. Score weights do not influence this minimum. A slider value can be individually attainable but incompatible with another target. The interface reports conflicts instead of silently lowering the request.
+Each positive goal requires a compatible total meeting or exceeding its threshold. A single item may meet several goals. The search tries the goal with the fewest compatible candidates first. It reserves occupied slots and locks, and discards more expensive prefixes with equivalent remaining choices. Ties favor fewer items. Score weights do not influence this minimum. A slider value can be individually attainable but incompatible with another target. The interface reports conflicts instead of silently lowering the request.
 
 Prices are in copper for one simultaneous application of all selected effects, before inventory. Compare direct purchase with complete crafting or turn-in batches. Multiple applications of the same oil share a container when charges permit. A partial market compares priced options only. If every legal solution needs a missing quote, no total is shown. With no targets the answer is always zero. Items, Plans and Shopping retain the separate raid calculation with quantities, stock and wipes.
 

@@ -423,16 +423,15 @@ assert(sample()==9000)
 assert(not c.gold)
 print("Latest scan wins over local price history OK")
 
--- Freeze the per-item reference independently of the optimizer and UI.
+-- Freeze contextual maxima separately from the solver and UI.
 local maxima={
-    AP=40,Agility=25,Armor=500,AvoidanceReduction=2,Crit=2,Fire=40,Frost=15,
-    HP5=20,Haste=2,Healing=44,Health=1200,Hit=2,Holy=40,Intellect=30,
-    MP5=20,Mana=2000,Nature=40,Resistance=25,Shadow=40,Spell=150,Spirit=25,
-    Stamina=30,Strength=30,Weapon=8,
+    AP=80,Agility=70,Armor=500,AvoidanceReduction=2,Crit=9,Fire=40,Frost=15,
+    HP5=20,Haste=2,Healing=108,Health=1600,Hit=2,Holy=40,Intellect=75,
+    MP5=30,Mana=2000,Nature=40,Resistance=25,Shadow=40,Spell=237,Spirit=95,
+    Stamina=124,Strength=75,Weapon=16,
 }
 local function summarize(candidates,items)
-    local _,_,why=P.evaluate(items,w)
-    return P.singleItemBonuses(candidates,items,why)
+    return P.stackedBonuses(candidates,items)
 end
 local selected={by.elix_grizzly,by.elix_mongoose,by.food_squid,by.mh_elem_stone}
 local reference=summarize(full,selected)
@@ -440,23 +439,21 @@ local expectedCount=0
 for stat,amount in pairs(maxima) do
     expectedCount=expectedCount+1
     assert(reference[stat] and reference[stat].best==amount,stat)
-    local verified=false
-    for _,r in ipairs(reference[stat].options) do
-        if F.effects[r.key][stat]==amount then verified=true end
-    end
-    assert(verified,stat)
+    local steps=reference[stat].levels
+    assert(steps[1]==0 and steps[#steps]==amount)
+    for i=2,#steps do assert(steps[i]>steps[i-1]) end
 end
 for stat in pairs(reference) do assert(maxima[stat],stat) end
-assert(reference.Crit.current==2 and reference.Crit.best==2)
+assert(reference.Crit.current==5 and reference.Crit.best==9)
 assert(reference.Agility.current==25 and reference.Strength.current==25)
 assert(reference.AP.current==0 and reference.Expertise==nil)
 assert(select(2,P.evaluate(selected,w)).Crit==5)
 local raid=summarize(all,{lookup.pot_stoneshield,lookup.elix_phalanx,lookup.pot_frenzy})
 assert(raid.Armor.current==500 and raid.Armor.best==500)
-assert(raid.AP.current==0 and raid.AP.best==40)
+assert(raid.AP.current==0 and raid.AP.best==80)
 local limited=summarize(rows,{by.food_squid})
-assert(limited.Crit.current==1 and limited.Crit.best==2)
-assert(limited.Stamina.best==25 and not limited.Haste and not limited.Hit)
+assert(limited.Crit.current==1 and limited.Crit.best==5)
+assert(limited.Stamina.best==94 and not limited.Haste and not limited.Hit)
 assert(summarize(rows,{by.elix_gdef}).Armor.current==450)
 
 -- Test all 24 displayed cells and the return to a single-column editable tab.
@@ -477,8 +474,8 @@ for i=1,24 do
     assert(not boxes[offset+i].shown)
     seenStats[b.data.title]=b.data
 end
-assert(seenStats.Crit.amount=="2% / 2%" and seenStats.Crit.state=="Covered")
-assert(seenStats.AP.amount=="0 / 40" and seenStats.Agility.amount=="25 / 25")
+assert(seenStats.Crit.amount=="5% / 9%" and seenStats.Crit.state=="Partial")
+assert(seenStats.AP.amount=="0 / 80" and seenStats.Agility.amount=="25 / 70")
 assert(seenStats.Armor.amount=="0 / 500")
 assert(seenStats.Crit.focus=="Crit" and #seenStats.Crit.items>=2)
 controls.Weights()
@@ -486,7 +483,7 @@ for i=13,24 do assert(not buttons[offset+i].shown) end
 assert(boxes[offset+1].shown)
 controls.Stats()
 assert(buttons[offset+24].shown and not boxes[offset+1].shown)
-print("Single-item maxima, 24 visible stats, hidden empty stats and unchanged kit totals OK")
+print("Stacked maxima, 24 visible stats and hidden empty stats OK")
 
 -- Match every numeric preparation effect to an amount in its catalog tooltip.
 local checkedEffects=0
@@ -538,17 +535,17 @@ local oldFrames=#frames
 critButton.handlers.OnEnter(critButton)
 local tip=frames[#frames]
 assert(#frames==oldFrames+1 and tip.shown and tip.fonts[4].text=="Unit price")
-assert(tip.fonts[7].text:find("+2% Crit",1,true) and tip.fonts[6].text~="")
-assert(tip.fonts[7].color[2]>tip.fonts[#seenStats.Crit.items*4+3].color[2])
+assert(tip.fonts[8].text:find("+2% Crit",1,true) and tip.fonts[7].text~="")
+assert(tip.fonts[8].color[2]>tip.fonts[#seenStats.Crit.items*4+4].color[2])
 critButton.handlers.OnLeave(critButton)
 assert(not tip.shown)
 armorButton.handlers.OnEnter(armorButton)
-assert(#frames==oldFrames+1 and tip.shown and not tip.fonts[13].shown)
+assert(#frames==oldFrames+1 and tip.shown and not tip.fonts[14].shown)
 armorButton.handlers.OnLeave(armorButton)
 print("Tooltip table, sorting, bag indicators, gradients and frame reuse OK")
 
 -- Check the discrete tier model and cross-slot optimization.
-assert(table.concat(P.tiers("Crit",reference.Crit),",")=="0,1,2")
+assert(table.concat(P.tiers("Crit",reference.Crit),",")=="0,1,2,3,4,5,6,7,8,9")
 assert(table.concat(P.tiers("Armor",reference.Armor),",")=="0,450,500")
 local function optimize(pool,targets)
     return P.targetKit(pool,targets,c)
@@ -616,13 +613,14 @@ view.Refresh(true)
 controls.Clear()
 assert(view.summary.text:find("Minimum: 0g",1,true))
 local slider=getSlider("Crit")
-assert(slider.minimum==0 and slider.maximum==2 and slider.value==0)
+assert(slider.minimum==0 and slider.maximum==#slider.levels-1 and slider.maximum>2 and slider.value==0)
 slider.handlers.OnMouseWheel(slider,1)
 assert(slider.value==1)
 slider:SetValue(1.7)
 assert(slider.value==2)
 slider.handlers.OnMouseWheel(slider,1)
-assert(slider.value==2)
+assert(slider.value==3)
+slider.handlers.OnMouseWheel(slider,-1)
 local strengthSlider=getSlider("Strength")
 local idx
 for i,value in ipairs(strengthSlider.levels) do if value==25 then idx=i-1 end end
@@ -693,22 +691,26 @@ print("Live single-application minimum: 0g, 1g, 3g, 2g 50s, 0g. Batch and combat
 local benchmark={fourGold,oneGold,twoGold,hybrid,small,power,stone,pricedItem(by.food_raptor,6000)}
 local feasible={}
 for mask=0,2^#benchmark-1 do
-    local bonus,slots,cost={}, {},0
+    local bonus,slots,cost,channels={}, {},0,{}
     local valid=true
     for i,r in ipairs(benchmark) do
         if math.floor(mask/2^(i-1))%2==1 then
             if slots[r.slot] then valid=false; break end
             slots[r.slot]=true
             cost=cost+r.direct
-            for stat,ch in pairs(r.channels) do bonus[stat]=math.max(bonus[stat] or 0,ch.value) end
+            for stat,ch in pairs(r.channels) do
+                local used=channels[ch.id] or 0
+                bonus[stat]=(bonus[stat] or 0)+math.max(0,ch.value-used)
+                channels[ch.id]=math.max(used,ch.value)
+            end
         end
     end
     if valid then feasible[#feasible+1]={cost=cost,stats=bonus} end
 end
 local goalCount=0
-for _,crit in ipairs({0,1,2}) do
+for _,crit in ipairs({0,1,2,3,4,5}) do
     for _,strength in ipairs({0,25,30}) do
-        for _,spell in ipairs({0,20}) do
+        for _,spell in ipairs({0,20,40}) do
             for _,int in ipairs({0,20}) do
                 local target={Crit=crit,Strength=strength,Spell=spell,Intellect=int}
                 local best=math.huge
@@ -737,3 +739,92 @@ assert(db.slotChoices==savedSlots)
 controls.Clear()
 summaryHas("0g")
 print("Unknown-price preview and unchanged preset OK")
+
+-- Spell damage comes from independent slots, not from four copies of one aura.
+local spell=reference.Spell
+local function tierIndex(info,bonus)
+    for i,level in ipairs(info.levels) do if level==bonus then return i-1 end end
+end
+for _,n in ipairs({0,20,22,24,28,35,48,52,63,87,150,178,185,209,213,237}) do
+    assert(tierIndex(spell,n),"Missing legal spell tier: "..n)
+end
+assert(not tierIndex(spell,55) and not tierIndex(spell,214))
+assert(not next(spell.required[0]))
+assert(not spell.required[87].Flask)
+assert(spell.required[150].Flask and not spell.required[150].Elixir)
+assert(spell.required[209].Flask and spell.required[209].Elixir and not spell.required[209].Food)
+assert(spell.required[213].Flask==1 and spell.required[213].Elixir==1 and spell.required[213].Food==1)
+assert(not spell.required[213].Weapon and spell.required[237].Weapon==1)
+assert(spell.minimumSlots[150]==1 and spell.minimumSlots[209]==3 and spell.minimumSlots[237]==4)
+local spellRows={}
+for _,r in ipairs(spell.options) do spellRows[#spellRows+1]=pricedItem(r,r.channels.Spell.value*100) end
+local complete=kitCost(spellRows,{Spell=237},23700)
+assert(#complete.items==4)
+assert(#kitCost(spellRows,{Spell=213},21300).items==3)
+assert(kitCost(spellRows,{Spell=63},6300).cost==6300)
+assert(not optimize(spellRows,{Spell=238}))
+assert(summarize(full,complete.items).Spell.current==237)
+assert(not optimize({strong,cheap},{Crit=4}))
+assert(kitCost({strong,small},{Crit=3},12365).cost==12365)
+assert(#kitCost({strong,small,cheap},{Crit=3,Strength=25,Agility=25},12485).items==3)
+assert(not optimize({small,cheap,stone},{Crit=5,Weapon=8}))
+assert(not optimize({pricedItem(by.elix_arcane,50),pricedItem(by.elix_garcane,100)},{Spell=55}))
+assert(not optimize({pricedItem(by.elix_gfire,31),pricedItem(by.elix_holy,24)},{Holy=40,Fire=40}))
+local fixedArmor=summarize(tankChoices,{})
+assert(not tierIndex(fixedArmor.Armor,950))
+assert(not tierIndex(fixedArmor.Health,800))
+local noOil={}
+for _,r in ipairs(spellRows) do if r.entry.weaponSlot==nil then noOil[#noOil+1]=r end end
+local bare=summarize(noOil,{}).Spell
+assert(bare.best==213 and not tierIndex(bare,24))
+assert(bare.required[185].Flask and bare.required[185].Elixir and not bare.required[185].Food)
+assert(bare.required[213].Food and not bare.required[213].Weapon)
+print("Stacked spell tiers, unavoidable source thresholds, shared crit and slot conflicts OK")
+
+-- Move the real spell slider while the tooltip remains open.
+F.GetUnitMarketPrice=function(name) return 10000,"auctionator" end
+view.Refresh(true)
+controls.Clear()
+local spellSlider=getSlider("Spell")
+local spellOwner
+for i=1,24 do
+    local button=buttons[offset+i]
+    if button.data.focus=="Spell" then spellOwner=button end
+end
+assert(spellOwner and spellOwner.sources.text=="")
+spellOwner.handlers.OnEnter(spellOwner)
+spellSlider:SetValue(tierIndex(spell,209))
+assert(tip.requirements.text:find("Flask + Elixir",1,true),tip.requirements.text)
+assert(tip.requirements.text:find("213: Food",1,true),tip.requirements.text)
+assert(not spellOwner.data.bonuses.required[209].Food)
+local function badges()
+    return select(2,spellOwner.sources.text:gsub("|T",""))
+end
+assert(badges()==2 and not spell.required[209].Weapon)
+spellSlider.handlers.OnMouseWheel(spellSlider,1)
+assert(goals.Spell==213 and spellOwner.goal.text=="213")
+assert(tip.requirements.text:find("Flask + Elixir + Food",1,true))
+assert(not spellOwner.data.bonuses.required[213].Weapon)
+assert(badges()==3)
+spellSlider:SetValue(spellSlider.maximum)
+assert(goals.Spell==237 and badges()==4)
+assert(tip.requirements.text:find("Weapon",1,true))
+spellOwner.handlers.OnLeave(spellOwner)
+controls.Clear()
+assert(spellOwner.sources.text=="" and not goals.Spell)
+print("Instant source indicators, next commitment and tooltip reuse OK")
+
+-- Replay every slider position with a fully priced catalog.
+do
+    local pool = {}
+    for _, row in ipairs(full) do
+        pool[#pool+1] = pricedItem(row, 100 + #row.name % 17)
+    end
+    for stat, info in pairs(reference) do
+        for _, target in ipairs(info.levels) do
+            local kit = assert(optimize(pool, {[stat]=target}), stat.."/"..target)
+            local _, totals = P.evaluate(kit.items, w)
+            assert((totals[stat] or 0) >= target)
+        end
+    end
+end

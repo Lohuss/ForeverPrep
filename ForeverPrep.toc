@@ -2,7 +2,7 @@
 ## Title: |cff3ee082Forever|r|cffe8dec4Prep|r
 ## Notes: High-end WoW: Forever raid buff, exclusive-slot consumable, saved presets & profiles, and Auctionator craft-vs-buy tracker.
 ## Author: Dustin & Friends
-## Version: v2.5.4
+## Version: v2.5.5
 ## X-Curse-Project-ID: 1885017
 ## IconTexture: Interface\AddOns\ForeverPrep\Media\ForeverPrep_64
 ## AddonCompartmentFunc: ForeverPrep_OnAddonCompartmentClick

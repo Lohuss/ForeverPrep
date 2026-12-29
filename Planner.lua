@@ -81,36 +81,112 @@ function P.evaluate(items,w)
             end
         end
     end
-    return score,totals,why
+    return score,totals,why,used
 end
 
--- Compare a single preparation item on each side. The kit score still uses
--- all compatible channels, including independent sources and timed effects.
-function P.singleItemBonuses(rows,items,why)
-    local bonuses={}
-    local function record(row,selected)
-        if row.block or row.entry.kind~="slot" then return end
-        if selected and (why[row.key] or ""):find("Exclusive",1,true) then return end
-        for stat,ch in pairs(row.channels) do
-            if ch.value>0 then
-                local info=bonuses[stat] or {best=0,current=0,providers={},selected={},options={}}
-                bonuses[stat]=info
-                local field=selected and "current" or "best"
-                local names=selected and "selected" or "providers"
-                if ch.value>info[field] then
-                    info[field]=ch.value
-                    info[names]={}
-                end
-                if ch.value==info[field] then info[names][#info[names]+1]=row.name end
-                if not selected then
-                    info.options[#info.options+1]=row
-                    if row.cost and (not info.cost or row.cost<info.cost) then info.cost=row.cost end
+-- Enumerate one winner per effect channel, never one per item. Different
+-- channels may add only if the contributing items can occupy their slots together.
+local function cumulativeTiers(stat,info)
+    local channels,order={},{}
+    info.icons={}
+    for _,r in ipairs(info.options) do
+        local family=P.sourceType(r)
+        info.icons[family]=info.icons[family] or r.entry.icon
+        local id=r.channels[stat].id
+        if not channels[id] then
+            channels[id]={}
+            order[#order+1]=id
+        end
+        table.insert(channels[id],r)
+    end
+    local totals,locks,counts={}, {}, {}
+    local minimumSlots={}
+    local function record(amount)
+        local slots=0
+        for _,n in pairs(counts) do slots=slots+n end
+        minimumSlots[amount]=math.min(minimumSlots[amount] or math.huge,slots)
+        local required=totals[amount]
+        if not required then
+            required={}
+            totals[amount]=required
+            for source,n in pairs(counts) do if n>0 then required[source]=n end end
+        else
+            for source,n in pairs(required) do required[source]=math.min(n,counts[source] or 0) end
+        end
+    end
+    local function walk(i,sum)
+        if i>#order then record(sum); return end
+        walk(i+1,sum)
+        for _,r in ipairs(channels[order[i]]) do
+            local lock=r.entry.locksSlot
+            if not locks[r.slot] and not (lock and locks[lock]) then
+                local source=P.sourceType(r)
+                locks[r.slot]=true
+                if lock then locks[lock]=true end
+                counts[source]=(counts[source] or 0)+1
+                walk(i+1,sum+r.channels[stat].value)
+                counts[source]=counts[source]-1
+                locks[r.slot]=nil
+                if lock then locks[lock]=nil end
+            end
+        end
+    end
+    walk(1,0)
+    local levels={}
+    for amount in pairs(totals) do levels[#levels+1]=amount end
+    table.sort(levels)
+    -- Targets are minima. An alternative that overshoots a tier can avoid
+    -- spending a resource that all exact matches would otherwise require.
+    local higher
+    for i=#levels,1,-1 do
+        local required=totals[levels[i]]
+        if i<#levels then
+            minimumSlots[levels[i]]=math.min(minimumSlots[levels[i]],minimumSlots[levels[i+1]])
+        end
+        for source,n in pairs(required) do
+            if higher then n=math.min(n,higher[source] or 0) end
+            required[source]=n>0 and n or nil
+        end
+        higher=required
+    end
+    info.levels,info.required,info.minimumSlots=levels,totals,minimumSlots
+    info.best=levels[#levels]
+    return levels
+end
+
+function P.sourceType(r)
+    if r.slot=="flask" then return "Flask" end
+    if r.slot=="food" then return "Food" end
+    if r.entry.weaponSlot then return "Weapon" end
+    if r.key:match("^elix_") then return "Elixir" end
+    if r.key:match("^scroll") then return "Scroll" end
+    if r.key:match("^juju") then return "Juju" end
+    if r.slot=="alcohol" then return "Drink" end
+    if r.slot=="blasted" then return "Blasted Lands" end
+    return r.slot
+end
+
+-- Compare the current preparation kit with the best compatible total for
+-- each stat. Timed combat effects still contribute only to the overall score.
+function P.stackedBonuses(rows,items)
+    local bonuses,selected={},{}
+    for _,r in ipairs(items) do
+        if r.entry.kind=="slot" then selected[#selected+1]=r end
+    end
+    local _,totals=P.evaluate(selected,{})
+    for _,r in ipairs(rows) do
+        if not r.block and r.entry.kind=="slot" then
+            for stat,ch in pairs(r.channels) do
+                if ch.value>0 then
+                    local info=bonuses[stat] or {current=totals[stat] or 0,options={}}
+                    bonuses[stat]=info
+                    info.options[#info.options+1]=r
+                    if r.cost and (not info.cost or r.cost<info.cost) then info.cost=r.cost end
                 end
             end
         end
     end
-    for _,r in ipairs(rows) do record(r,false) end
-    for _,r in ipairs(items) do record(r,true) end
+    for stat,info in pairs(bonuses) do cumulativeTiers(stat,info) end
     return bonuses
 end
 
@@ -438,18 +514,8 @@ function P.recommend(front,mode)
     return top
 end
 
--- Slider positions are indices. Never interpolate between catalog bonuses.
 function P.tiers(stat,info)
-    local values,seen={0},{}
-    for _,r in ipairs(info.options) do
-        local n=r.channels[stat].value
-        if n>0 and not seen[n] then
-            values[#values+1]=n
-            seen[n]=true
-        end
-    end
-    table.sort(values)
-    return values
+    return info.levels or cumulativeTiers(stat,info)
 end
 
 -- One application of each selected preparation item, before inventory.
@@ -466,7 +532,7 @@ local function applicationPrice(r,uses)
 end
 
 -- Check structural feasibility separately when price data is incomplete.
-local function solveTargets(goals,targets,options,prices,unpriced)
+local function solveTargets(goals,targets,options,prices,unpriced,penalties)
     local items,locks,uses={},{},{}
     local best,bestCost=nil,math.huge
     local seen={}
@@ -474,26 +540,30 @@ local function solveTargets(goals,targets,options,prices,unpriced)
         if not allowUnknown and best and (cost>bestCost or (cost==bestCost and #items>=#best)) then return false end
         local pending,minimum=nil,math.huge
         local state={}
+        local _,totals,_,active=P.evaluate(items,{})
         for _,stat in ipairs(goals) do
-            local satisfied=false
-            for _,r in ipairs(items) do
-                if r.channels[stat] and r.channels[stat].value>=targets[stat] then
-                    satisfied=true
-                    break
-                end
-            end
-            if not satisfied then
-                local choices={}
-                state[#state+1]=stat..":"
+            local gap=targets[stat]-(totals[stat] or 0)
+            -- A later drink can carry a negative secondary bonus.
+            if gap>0 or penalties[stat] then
+                local choices,maximum={},{}
+                state[#state+1]=stat..":"..gap
                 for _,r in ipairs(options[stat]) do
                     local lock=r.entry.locksSlot
-                    if (allowUnknown or prices[r]) and not locks[r.slot] and not (lock and locks[lock]) then
+                    local ch=r.channels[stat]
+                    local previous=active[ch.id]
+                    local delta=ch.value-(previous and previous.value or 0)
+                    if delta>0 and (allowUnknown or prices[r]) and not locks[r.slot] and not (lock and locks[lock]) then
                         choices[#choices+1]=r
-                        state[#state+1]=r.key.."="..(uses[r.name] or 0)
+                        state[#state+1]=r.key.."="..(uses[r.name] or 0).."/"..delta
+                        maximum[ch.id]=math.max(maximum[ch.id] or 0,delta)
                     end
                 end
-                if #choices==0 then return false end
-                if #choices<minimum then pending,minimum=choices,#choices end
+                if gap>0 then
+                    local ceiling=0
+                    for _,amount in pairs(maximum) do ceiling=ceiling+amount end
+                    if ceiling<gap then return false end
+                    if #choices<minimum then pending,minimum=choices,#choices end
+                end
             end
         end
         -- Equivalent remaining choices have identical future costs, including
@@ -538,10 +608,10 @@ local function solveTargets(goals,targets,options,prices,unpriced)
     return {items=best,cost=bestCost,partial=unpriced}
 end
 
--- Each target needs one provider. Explore the most constrained target first.
+-- Explore the most constrained unmet target first, allowing compatible partial bonuses.
 -- A second effect on a chosen item can cover another target at no extra cost.
 function P.targetKit(rows,targets)
-    local goals,options,prices={},{},{}
+    local goals,options,prices,penalties={},{},{},{}
     local unpriced=false
     for stat,target in pairs(targets) do
         if target>0 then
@@ -555,7 +625,8 @@ function P.targetKit(rows,targets)
         if r.entry.kind=="slot" and not r.block then
             for _,stat in ipairs(goals) do
                 local ch=r.channels[stat]
-                if ch and ch.value>=targets[stat] then
+                if ch and ch.value<0 then penalties[stat]=true end
+                if ch and ch.value>0 then
                     table.insert(options[stat],r)
                     prices[r]=applicationPrice(r,1)
                     if not prices[r] then unpriced=true end
@@ -570,7 +641,7 @@ function P.targetKit(rows,targets)
             return a.key<b.key
         end)
     end
-    return solveTargets(goals,targets,options,prices,unpriced)
+    return solveTargets(goals,targets,options,prices,unpriced,penalties)
 end
 
 -- Preserve saved profiles and combat settings. Only the editable kit changes.

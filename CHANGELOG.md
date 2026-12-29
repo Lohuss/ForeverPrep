@@ -1,3 +1,8 @@
+## 2.5.5 - 2026-12-29
+
+- Added reachable cumulative slider tiers and minimum-cost combinations across compatible slots.
+- Show mandatory sources for each target and preview the next required source on hover.
+
 ## 2.5.4 - 2026-12-29
 
 - Added discrete stat sliders and an immediate minimum price for one buff set, with slot conflicts, missing quote handling, a preview, Apply kit and Undo.

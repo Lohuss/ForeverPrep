@@ -133,9 +133,15 @@ local function comparisonFrame(parent)
     fill(-26,1,0.37,0.33,0.23,1)
     local ready="|TInterface\\RaidFrame\\ReadyCheck-Ready:15:15|t"
     local absent="|TInterface\\RaidFrame\\ReadyCheck-NotReady:15:15|t"
-    function f:Display(owner,rows)
+    f.requirements=label(f,8,0,598)
+    f.requirements:SetTextColor(0.94,0.93,0.87)
+    function f:Display(owner,rows,requirements)
         self:ClearAllPoints()
-        local height=32+#rows*21
+        local height=32+#rows*21+(requirements and 23 or 0)
+        self.requirements:SetShown(requirements~=nil)
+        self.requirements:ClearAllPoints()
+        self.requirements:SetPoint("BOTTOMLEFT",self,"BOTTOMLEFT",8,5)
+        self.requirements:SetText(requirements or "")
         self:SetSize(614,height)
         local scale=UIParent:GetEffectiveScale()/parent:GetEffectiveScale()
         self:SetScale(scale*math.min(1,(UIParent:GetHeight()-12)/height,(UIParent:GetWidth()-12)/614))
@@ -171,8 +177,8 @@ end
 local function createTierSlider(parent,onChange,onHover,onLeave)
     local slider=CreateFrame("Slider",nil,parent)
     slider:SetOrientation("HORIZONTAL")
-    slider:SetSize(102,20)
-    slider:SetPoint("LEFT",parent,"LEFT",204,0)
+    slider:SetSize(78,20)
+    slider:SetPoint("LEFT",parent,"LEFT",170,0)
     slider:SetValueStep(1)
     if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
     slider:EnableMouse(true)
@@ -223,12 +229,13 @@ local function createTierSlider(parent,onChange,onHover,onLeave)
             local mark=ticks[i]
             if not mark then
                 mark=self:CreateTexture(nil,"ARTWORK")
-                mark:SetSize(2,7)
+                mark:SetHeight(7)
                 mark:SetColorTexture(0.69,0.74,0.80,1)
                 ticks[i]=mark
             end
+            mark:SetWidth(last>20 and 1 or 2)
             mark:ClearAllPoints()
-            mark:SetPoint("CENTER",self,"LEFT",5+92*(i-1)/last,0)
+            mark:SetPoint("CENTER",self,"LEFT",5+68*(i-1)/last,0)
             mark:Show()
         end
         for i=#levels+1,#ticks do ticks[i]:Hide() end
@@ -236,6 +243,47 @@ local function createTierSlider(parent,onChange,onHover,onLeave)
         self.syncing=false
     end
     return slider
+end
+
+-- Marks show unavoidable resource families, independent of price or bag stock.
+local resourceTypes={"Flask","Elixir","Food","Weapon","Drink","Juju","Scroll","Blasted Lands"}
+local function resourceHint(data,value)
+    local current=data.bonuses.required[value] or {}
+    local function namesFor(required,prior)
+        local labels,icons={},{}
+        for _,name in ipairs(resourceTypes) do
+            local amount=required[name] or 0
+            if amount>(prior[name] or 0) then
+                labels[#labels+1]=amount>1 and (amount.."x "..name) or name
+                local icon=data.bonuses.icons[name]
+                if icon then
+                    for i=1,amount do icons[#icons+1]="|T"..icon..":11:11|t" end
+                end
+            end
+        end
+        return table.concat(labels," + "),table.concat(icons)
+    end
+    local names,icons=namesFor(current,{})
+    local fixed=0
+    for _,count in pairs(current) do fixed=fixed+count end
+    local extra=(data.bonuses.minimumSlots[value] or 0)-fixed
+    if extra>0 and fixed>0 then
+        local other=extra==1 and "1 more slot" or extra.." other slots"
+        names=names=="" and other or names.." + "..other
+    end
+    local minSlots=data.bonuses.minimumSlots[value] or 1
+    local fallback=value==0 and "None" or (minSlots==1 and "1 flexible slot" or minSlots.." flexible slots")
+    local tip="Required at "..statValue(data.focus,value)..": "..(names~="" and names or fallback)
+    for _,tier in ipairs(data.bonuses.levels) do
+        if tier>value then
+            local additional=namesFor(data.bonuses.required[tier],current)
+            if additional~="" then
+                tip=tip.."     |cffffd26aAt "..statValue(data.focus,tier)..": "..additional.." required|r"
+                break
+            end
+        end
+    end
+    return tip,icons
 end
 
 function FP.BuildCoverage(parent,button)
@@ -263,7 +311,17 @@ function FP.BuildCoverage(parent,button)
         end
         if estimate.partial then message=message.."   Priced options only" end
         if notice then message=message.."   "..notice end
+        if not notice then message=message.."    Selected / max   |cffffd26aTarget|r" end
         p.summary:SetText(message)
+    end
+    local function updateCommitment(owner)
+        local data=owner.data
+        local goal=goals[data.focus] or 0
+        data.requirement,data.icons=resourceHint(data,goal)
+        owner.sources:SetText(data.icons)
+        if hovered==owner and comparison then
+            comparison:Display(owner,FP.CoverageComparison(data.items,data.focus),data.requirement)
+        end
     end
     local function setGoal(data,value)
         if not data or not data.focus or not goals then return end
@@ -280,7 +338,7 @@ function FP.BuildCoverage(parent,button)
         if not data then return end
         if data.items and #data.items>0 then
             comparison=comparison or comparisonFrame(p)
-            comparison:Display(owner,FP.CoverageComparison(data.items,data.focus))
+            comparison:Display(owner,FP.CoverageComparison(data.items,data.focus),data.requirement)
             hovered=owner
             return
         end
@@ -303,9 +361,9 @@ function FP.BuildCoverage(parent,button)
         end
         shopping=searches
         local list={}
-        local function add(title,tip,action,cost,gain,state,amount,choices,focus)
+        local function add(title,tip,action,cost,gain,state,amount,choices,focus,info)
             if page=="Stats" and filter~="All" and state~=filter then return end
-            list[#list+1]={title=title,tip=tip,action=action,cost=cost,gain=gain or 0,state=state,amount=amount,items=choices,focus=focus}
+            list[#list+1]={title=title,tip=tip,action=action,cost=cost,gain=gain or 0,state=state,amount=amount,items=choices,focus=focus,bonuses=info}
         end
         for _,r in ipairs(items) do
             if why[r.key] then count=count+1 end
@@ -323,7 +381,7 @@ function FP.BuildCoverage(parent,button)
             end
             if not next(list) then add("No missing items","All planned quantities are available.") end
         end
-        local bonuses=P.singleItemBonuses(rows,items,why)
+        local bonuses=P.stackedBonuses(rows,items)
         local covered,total=0,0
         for stat,info in pairs(bonuses) do
             local state="Missing"
@@ -337,7 +395,7 @@ function FP.BuildCoverage(parent,button)
             if page=="Stats" then
                 local title=statLabels[stat] or stat
                 local amount=statValue(stat,info.current).." / "..statValue(stat,info.best)
-                add(title,nil,nil,info.cost,priority,state,amount,info.options,stat)
+                add(title,nil,nil,info.cost,priority,state,amount,info.options,stat,info)
             end
         end
         if page=="Weights" then
@@ -455,7 +513,7 @@ function FP.BuildCoverage(parent,button)
         local pages=math.max(1,math.ceil(#list/perPage))
         index=math.max(1,math.min(index,pages))
         local hint=page=="Items" and "Owned / need   Unit price   Marginal score" or
-            page=="Stats" and "Wheel: set target. 0 = skip." or
+            page=="Stats" and "Icons: required slots. Hover for details." or
             page=="Plans" and "Click to preview. Estimated prices." or
             page=="Shopping" and "After inventory and material deductions" or "Hover for details"
         if not compact and (page=="Plans" or c.mode~="Current") and excluded>0 then
@@ -466,9 +524,7 @@ function FP.BuildCoverage(parent,button)
         for i,b in ipairs(lines) do
             local a=i<=perPage and list[(index-1)*perPage+i] or nil
             b.data=a
-            if hovered==b then
-                if a and a.items and #a.items>0 then hover(b) else hideComparison() end
-            end
+            if hovered==b and (not a or not a.items or #a.items==0) then hideComparison() end
             b:SetShown(a~=nil)
             if a then
                 if b.compact~=compact then
@@ -476,18 +532,20 @@ function FP.BuildCoverage(parent,button)
                     b:ClearAllPoints()
                     b:SetPoint("TOPLEFT",i>12 and 374 or 0,-94-((i-1)%12)*26)
                     b:SetWidth(compact and 360 or 734)
-                    b.label:SetWidth(compact and 117 or 655)
+                    b.label:SetWidth(compact and 92 or 655)
                     b:EnableMouseWheel(compact)
                 end
                 b.label:SetText(a.title)
                 b.amount:SetShown(compact)
                 b.goal:SetShown(compact)
                 b.slider:SetShown(compact)
+                b.sources:SetShown(compact)
                 if compact then
-                    local steps=P.tiers(a.focus,{options=a.items})
+                    local steps=a.bonuses.levels
                     b.slider:Bind(steps,goals[a.focus])
                     b.goal:SetText(statValue(a.focus,goals[a.focus] or 0))
-                end
+                    updateCommitment(b)
+                elseif hovered==b then hover(b) end
                 b.amount:SetText(a.amount or "")
                 if a.state=="Covered" then b.amount:SetTextColor(0.35,0.90,0.64)
                 elseif a.state=="Partial" then b.amount:SetTextColor(1,0.76,0.25)
@@ -623,14 +681,17 @@ function FP.BuildCoverage(parent,button)
         lines[i]=b
         b:SetSize(734,25)
         b.label=label(b,5,-3,655)
-        b.amount=label(b,121,-3,76)
+        b.amount=label(b,96,-3,70)
         b.amount:SetJustifyH("RIGHT")
-        b.goal=label(b,308,-3,47)
+        b.sources=label(b,300,-2,59)
+        b.sources:SetJustifyH("RIGHT")
+        b.goal=label(b,252,-3,45)
         b.goal:SetJustifyH("RIGHT")
         b.goal:SetTextColor(1,0.82,0.44)
         b.slider=createTierSlider(b,function(data,value)
             setGoal(data,value)
             b.goal:SetText(statValue(data.focus,value))
+            updateCommitment(b)
         end,hover,hideComparison)
         b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
         b:SetScript("OnEnter",hover)
